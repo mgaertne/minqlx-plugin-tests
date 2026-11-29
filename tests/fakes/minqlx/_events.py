@@ -464,8 +464,8 @@ class StatsDispatcher(EventDispatcher):
     name = "stats"
     need_zmq_stats_enabled = True
 
-    def dispatch(self, stats):
-        return super().dispatch(stats)
+    def dispatch(self, data):
+        return super().dispatch(data)
 
 
 class VoteCalledDispatcher(EventDispatcher):

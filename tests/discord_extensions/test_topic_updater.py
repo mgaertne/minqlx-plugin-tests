@@ -147,7 +147,7 @@ class TestTopicUpdater:
         when2(threading.Timer, any_, any_).thenReturn(timer_mock)
 
         game_in_warmup.maxclients = 16
-        game_in_warmup.map_title = None
+        game_in_warmup.map_title = ""
         connected_players()
 
         extension = TopicUpdater(bot)

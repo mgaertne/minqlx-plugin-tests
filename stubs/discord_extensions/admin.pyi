@@ -17,7 +17,8 @@ if TYPE_CHECKING:
 
     # noinspection PyPackageRequirements
     from discord.ext.commands import Bot, Context
-    from shinqlx._commands import ReplyKwargs
+
+    from minqlx import ReplyKwargs
 
 class DiscordInteractionChannel(AbstractChannel):
     user: User

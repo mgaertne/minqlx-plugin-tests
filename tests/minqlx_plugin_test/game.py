@@ -1,6 +1,6 @@
 import functools
 from types import SimpleNamespace
-from typing import Optional, cast
+from typing import cast
 
 from mockito import mock, verify, when2
 
@@ -31,7 +31,7 @@ def setup_game_in_warmup(
     *,
     game_type: str = "ca",
     mapname: str = "campgrounds",
-    map_title: Optional[str] = None,
+    map_title: str = "",
     roundlimit: int = 8,
     maxclients: int = 16,
 ) -> None:
@@ -42,7 +42,7 @@ def setup_game_in_warmup(
 
     :param: game_type: the game_type currently being played (default: "ca")
     :param: mapname: the map the game is currently running on (default: "campgrounds")
-    :param: map_title: the long title of the map (default: None)
+    :param: map_title: the long title of the map (default: "")
     :param: roundlimit: (default: 8)
     :param: maxclients: (default: 16)
     """
@@ -61,7 +61,7 @@ def setup_game_in_progress(
     *,
     game_type: str = "ca",
     mapname: str = "campgrounds",
-    map_title: Optional[str] = None,
+    map_title: str = "",
     roundlimit: int = 8,
     red_score: int = 0,
     blue_score: int = 0,
@@ -75,7 +75,7 @@ def setup_game_in_progress(
 
     :param game_type: the game_type currently being played (default: "ca")
     :param mapname: the map the game is currently running on (default: "campgrounds")
-    :param map_title: the long title of the map (default: None)
+    :param map_title: the long title of the map (default: "")
     :param roundlimit: the current setup roundlimit for the game (default: 8)
     :param red_score: the current score of the red team (default: 0)
     :param blue_score: the current score of the blue team (default: 0)
