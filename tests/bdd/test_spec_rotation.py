@@ -32,9 +32,14 @@ def _waits_in_rotation(plugin, players, name):
     plugin.spec_rotation.append(players[name].steam_id)
 
 
-@given(parsers.parse('the plugin "{name}" ignores the situation'))
-def _balance_plugin_ignores(monkeypatch, name):
+@given(parsers.parse('the balance plugin "{name}" ignores the situation'))
+def _named_balance_plugin_ignores(monkeypatch, name):
     monkeypatch.setitem(Plugin._loaded_plugins, name, mock({"last_action": "ignore"}, strict=False))
+
+
+@given("the balance plugin ignores the situation")
+def _balance_plugin_ignores(monkeypatch):
+    _named_balance_plugin_ignores(monkeypatch, "balancetwo")
 
 
 @given(parsers.parse('a game on "{mapname}" is counting down'))
@@ -71,9 +76,9 @@ def _round_played(plugin, players, number, datatable):
         players[row["player"]].stats = SimpleNamespace(damage_dealt=int(row["damage"]))
 
 
-@given(parsers.parse("the Steam ID {steam_id:d} waits in the spec rotation"))
-def _steam_id_waits_in_rotation(plugin, steam_id):
-    plugin.spec_rotation.append(steam_id)
+@given("a player who has left waits in the spec rotation")
+def _left_player_waits_in_rotation(plugin):
+    plugin.spec_rotation.append(999)
 
 
 @given(parsers.parse('{name:w} finished round {number:d} on the "{team}" team with a score of {score:d}'))

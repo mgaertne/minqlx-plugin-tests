@@ -56,12 +56,12 @@ Feature: Frag statistics between players
     When Alice types "!mapsoulz"
     Then the channel is told "Alice^7 didn't reap any soulz, yet."
 
-  Scenario: Frags are kept in the database for the overall statistics
+  Scenario: Frags count towards the overall statistics
     When Alice frags Bob
-    Then the database counted Alice's soul of Bob once
+    Then Alice's frag of Bob counts towards the overall statistics
 
   Scenario Outline: The overall statistics against another player tell who leads
-    Given the database says Alice fragged Bob <alice_frags> times and Bob fragged Alice <bob_frags> times
+    Given Alice and Bob fragged each other <alice_frags> and <bob_frags> times over all maps
     When Alice types "!soulz Bob"
     Then the channel is told "<message>"
 

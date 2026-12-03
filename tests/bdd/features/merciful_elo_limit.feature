@@ -48,7 +48,7 @@ Feature: Limiting the application games of low-rated players
     Given the balance plugin rates Alice with 1500
     And Alice plays for the "red" team
     When a round starts
-    Then no application game is recorded for Alice
+    Then no application game is recorded
 
   Scenario: Nobody is within the application period
     Given the balance plugin rates Alice with 1500

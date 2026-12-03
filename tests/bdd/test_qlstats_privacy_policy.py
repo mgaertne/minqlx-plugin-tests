@@ -37,27 +37,27 @@ def _plugin_loaded(player_info, whitelist, attempts):
     return qlstats_privacy_policy()
 
 
-@given(parsers.parse('QLStats.net lists Alice with the privacy setting "{privacy}"'))
-def _alice_listed(player_info, players, privacy):
-    player_info[players["Alice"].steam_id] = {"privacy": privacy}
+@given(parsers.parse('QLStats.net lists {name:w} with the privacy setting "{privacy}"'))
+def _listed(player_info, players, name, privacy):
+    player_info[players[name].steam_id] = {"privacy": privacy}
 
 
 @when_step(
-    parsers.parse('Alice tries to join the "{team}" team from spectators'),
+    parsers.parse('{name:w} tries to join the "{team}" team from spectators'),
     target_fixture="join_allowed",
 )
-def _alice_tries_to_join(players, team):
-    return minqlx.EVENT_DISPATCHERS["team_switch_attempt"].dispatch(players["Alice"], "spectator", team)
+def _tries_to_join(players, name, team):
+    return _tries_to_join_repeatedly(players, name, team, 1)
 
 
 @when_step(
-    parsers.parse('Alice tries to join the "{team}" team from spectators {times:d} times'),
+    parsers.parse('{name:w} tries to join the "{team}" team from spectators {times:d} times'),
     target_fixture="join_allowed",
 )
-def _alice_tries_to_join_repeatedly(players, team, times):
+def _tries_to_join_repeatedly(players, name, team, times):
     allowed: object = True
     for _ in range(times):
-        allowed = minqlx.EVENT_DISPATCHERS["team_switch_attempt"].dispatch(players["Alice"], "spectator", team)
+        allowed = minqlx.EVENT_DISPATCHERS["team_switch_attempt"].dispatch(players[name], "spectator", team)
     return allowed
 
 
@@ -71,6 +71,6 @@ def _switched_check_off(plugin, players, mock_channel, admin):
     minqlx.COMMANDS.handle_input(players[admin], "!privacy", mock_channel)
 
 
-@then("Alice is kicked")
-def _alice_is_kicked(players):
-    verify(players["Alice"]).kick(any_(str))
+@then(parsers.parse("{name:w} is kicked"))
+def _is_kicked(players, name):
+    verify(players[name]).kick(any_(str))

@@ -1,5 +1,6 @@
 import time
 
+import parse
 import pytest
 from minqlx_plugin_test import setup_cvars, table_rows
 from mockito import any_, verify, when2
@@ -13,6 +14,19 @@ from team_shots import team_shots
 scenarios("features/team_shots.feature")
 
 HIT_SOUND = "sound/feedback/hit_teammate.ogg"
+MEANS_OF_DEATH = {
+    "rocket splash": minqlx.MOD_ROCKET_SPLASH,
+    "plasma splash": minqlx.MOD_PLASMA_SPLASH,
+    "a telefrag": minqlx.MOD_TELEFRAG,
+}
+
+
+@parse.with_pattern("|".join(MEANS_OF_DEATH))
+def _weapon(text: str) -> int:
+    return MEANS_OF_DEATH[text]
+
+
+WEAPON = {"Weapon": _weapon}
 
 
 class Clock:
@@ -35,7 +49,8 @@ def _clock(monkeypatch):
 
 @given(
     parsers.parse(
-        "the team_shots plugin is loaded with the punishment of {health:d} health for means of death {means:d}"
+        "the team_shots plugin is loaded with a punishment of {health:d} health for {means:Weapon}",
+        extra_types=WEAPON,
     ),
     target_fixture="plugin",
 )
@@ -66,22 +81,20 @@ def _new_game_counts_down(plugin):
     minqlx.EVENT_DISPATCHERS["game_countdown"].dispatch()
 
 
-@given(parsers.parse("{attacker:w} damaged {target:w} with {damage:d} points by means of death {means:d}"))
-def _damaged(plugin, players, attacker, target, damage, means):
-    minqlx.EVENT_DISPATCHERS["damage"].dispatch(players[target], players[attacker], damage, 0, means)
-
-
-@when_step(parsers.parse("{attacker:w} damages {target:w} with {damage:d} points by means of death {means:d}"))
-def _damages(plugin, players, attacker, target, damage, means):
+@given(parsers.parse("{attacker:w} hit {target:w} for {damage:d} points with {means:Weapon}", extra_types=WEAPON))
+@when_step(parsers.parse("{attacker:w} hits {target:w} for {damage:d} points with {means:Weapon}", extra_types=WEAPON))
+def _hits(plugin, players, attacker, target, damage, means):
     minqlx.EVENT_DISPATCHERS["damage"].dispatch(players[target], players[attacker], damage, 0, means)
 
 
 @when_step(
     parsers.parse(
-        "{attacker:w} damages {target:w} with {damage:d} points and the flag {flags:d} by means of death {means:d}"
+        "{attacker:w} hits {target:w} for {damage:d} points with {means:Weapon} ignoring team protection",
+        extra_types=WEAPON,
     )
 )
-def _damages_with_flags(plugin, players, attacker, target, damage, flags, means):
+def _hits_ignoring_protection(plugin, players, attacker, target, damage, means):
+    flags = minqlx.DAMAGE_NO_TEAM_PROTECTION
     minqlx.EVENT_DISPATCHERS["damage"].dispatch(players[target], players[attacker], damage, flags, means)
 
 
@@ -95,13 +108,13 @@ def _health_is(players, name, health):
     assert players[name].health == health
 
 
-@then("Alice hears the team hit sound")
-def _hears_sound(players):
-    verify(Plugin).play_sound(HIT_SOUND, player=players["Alice"])
+@then(parsers.parse("{name:w} hears the team hit sound"))
+def _hears_sound(players, name):
+    verify(Plugin).play_sound(HIT_SOUND, player=players[name])
 
 
-@then("Alice hears no team hit sound")
-def _hears_no_sound(players):
+@then("no team hit sound is played")
+def _no_sound_is_played():
     verify(Plugin, times=0).play_sound(HIT_SOUND, player=any_)
 
 

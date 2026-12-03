@@ -83,30 +83,30 @@ def _round_starts(plugin):
     minqlx.EVENT_DISPATCHERS["round_start"].dispatch(1)
 
 
-@then(parsers.parse("Alice is warned that {left:d} of {games:d} application games are left"))
-def _alice_is_warned(players, left, games):
-    players["Alice"].assert_was_told(
-        matches(rf"^Alice, this is a \^1Skill Warning! .*\^3{left} \^7of {games} application matches left")
+@then(parsers.parse("{name:w} is warned that {left:d} of {games:d} application games are left"))
+def _is_warned(players, name, left, games):
+    players[name].assert_was_told(
+        matches(rf"^{name}, this is a \^1Skill Warning! .*\^3{left} \^7of {games} application matches left")
     )
 
 
-@then(parsers.parse("Alice is kicked for using up the {games:d} application games"))
-def _alice_is_kicked(players, games):
-    verify(players["Alice"]).kick(matches(rf"^You used up your {games} application games"))
+@then(parsers.parse("{name:w} is kicked for using up the {games:d} application games"))
+def _is_kicked(players, name, games):
+    verify(players[name]).kick(matches(rf"^You used up your {games} application games"))
 
 
-@then("an application game is recorded for Alice")
-def _game_is_recorded(db, players):
-    verify(db).zadd(APPLICATION_GAMES_KEY.format(players["Alice"].steam_id), any_, any_)
+@then(parsers.parse("an application game is recorded for {name:w}"))
+def _game_is_recorded(db, players, name):
+    verify(db).zadd(APPLICATION_GAMES_KEY.format(players[name].steam_id), any_, any_)
 
 
-@then("no application game is recorded for Alice")
+@then("no application game is recorded")
 def _no_game_is_recorded(db):
     verify(db, times=0).zadd(any_, any_, any_)
 
 
-@then("the last application game of Alice is removed")
-def _last_game_is_removed(db, players):
-    key = APPLICATION_GAMES_KEY.format(players["Alice"].steam_id)
+@then(parsers.parse("the last application game of {name:w} is removed"))
+def _last_game_is_removed(db, players, name):
+    key = APPLICATION_GAMES_KEY.format(players[name].steam_id)
     last_game = db.zrangebyscore(key, 0, "+INF")[-1]
     verify(db).zrem(key, last_game)

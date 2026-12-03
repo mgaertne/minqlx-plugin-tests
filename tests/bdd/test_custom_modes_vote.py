@@ -39,10 +39,10 @@ def _new_map_is_loaded(plugin):
     minqlx.EVENT_DISPATCHERS["map"].dispatch("campgrounds", "ca")
 
 
-@when_step(parsers.parse('Alice calls the vote "{vote}"'), target_fixture="vote_called_result")
-def _alice_calls_vote(players, vote):
-    name, args = vote.split(" ", 1)
-    return minqlx.EVENT_DISPATCHERS["vote_called"].dispatch(players["Alice"], name, args)
+@when_step(parsers.parse('{caller:w} calls the vote "{vote}"'), target_fixture="vote_called_result")
+def _calls_vote(players, caller, vote):
+    vote_name, args = vote.split(" ", 1)
+    return minqlx.EVENT_DISPATCHERS["vote_called"].dispatch(players[caller], vote_name, args)
 
 
 @when_step("the vote passes")
@@ -65,10 +65,10 @@ def _console_is_not_changed():
     verify(minqlx, times=0).console_command(any_)
 
 
-@then("Alice votes yes for it")
-def _alice_votes_yes(players):
+@then(parsers.parse("{name:w} votes yes for it"))
+def _votes_yes(players, name):
     verify(Plugin).callvote("mode pql", "mode pql")
-    verify(minqlx).client_command(players["Alice"].id, "vote yes")
+    verify(minqlx).client_command(players[name].id, "vote yes")
 
 
 @then("the plugin refuses the vote")

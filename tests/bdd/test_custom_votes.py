@@ -28,10 +28,10 @@ def _vote_is_running(vote):
     when2(minqlx.get_configstring, 9).thenReturn(vote)
 
 
-@when_step(parsers.parse('Alice calls the vote "{vote}"'), target_fixture="vote_called_result")
-def _alice_calls_vote(plugin, players, vote):
-    name, _, args = vote.partition(" ")
-    return minqlx.EVENT_DISPATCHERS["vote_called"].dispatch(players["Alice"], name, args)
+@when_step(parsers.parse('{caller:w} calls the vote "{vote}"'), target_fixture="vote_called_result")
+def _calls_vote(plugin, players, caller, vote):
+    vote_name, _, args = vote.partition(" ")
+    return minqlx.EVENT_DISPATCHERS["vote_called"].dispatch(players[caller], vote_name, args)
 
 
 @then(parsers.parse('the vote "{command}" is started as "{display}"'))
@@ -43,9 +43,9 @@ def _no_vote_is_started():
     verify(minqlx, times=0).callvote(any_, any_)
 
 
-@then("Alice votes yes for it")
-def _alice_votes_yes(players):
-    verify(minqlx).client_command(players["Alice"].id, "vote yes")
+@then(parsers.parse("{name:w} votes yes for it"))
+def _votes_yes(players, name):
+    verify(minqlx).client_command(players[name].id, "vote yes")
 
 
 @then("the plugin refuses the vote")

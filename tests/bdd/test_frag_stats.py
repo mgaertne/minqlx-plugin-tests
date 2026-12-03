@@ -62,16 +62,18 @@ def _new_game_counts_down(plugin):
 
 
 @given(
-    parsers.parse("the database says Alice fragged Bob {alice_frags:d} times and Bob fragged Alice {bob_frags:d} times")
+    parsers.parse(
+        "{first:w} and {second:w} fragged each other {first_frags:d} and {second_frags:d} times over all maps"
+    )
 )
-def _database_scores(db, players, alice_frags, bob_frags):
-    alice, bob = players["Alice"].steam_id, players["Bob"].steam_id
-    when(db).zscore(COLLECTED_SOULZ_KEY.format(alice), bob).thenReturn(float(alice_frags))
-    when(db).zscore(REAPERZ_KEY.format(alice), bob).thenReturn(float(bob_frags))
+def _overall_frags(db, players, first, second, first_frags, second_frags):
+    first_id, second_id = players[first].steam_id, players[second].steam_id
+    when(db).zscore(COLLECTED_SOULZ_KEY.format(first_id), second_id).thenReturn(float(first_frags))
+    when(db).zscore(REAPERZ_KEY.format(first_id), second_id).thenReturn(float(second_frags))
 
 
-@then("the database counted Alice's soul of Bob once")
-def _database_counted(pipeline, players):
-    alice, bob = players["Alice"].steam_id, players["Bob"].steam_id
-    verify(pipeline).zincrby(COLLECTED_SOULZ_KEY.format(alice), value=str(bob), amount=1)
-    verify(pipeline).zincrby(REAPERZ_KEY.format(bob), value=str(alice), amount=1)
+@then(parsers.parse("{killer:w}'s frag of {victim:w} counts towards the overall statistics"))
+def _frag_counts_overall(pipeline, players, killer, victim):
+    killer_id, victim_id = players[killer].steam_id, players[victim].steam_id
+    verify(pipeline).zincrby(COLLECTED_SOULZ_KEY.format(killer_id), value=str(victim_id), amount=1)
+    verify(pipeline).zincrby(REAPERZ_KEY.format(victim_id), value=str(killer_id), amount=1)

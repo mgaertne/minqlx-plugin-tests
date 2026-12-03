@@ -37,8 +37,8 @@ def _map_was_played(db, mapname, amount, unit):
     when(db).get(key).thenReturn(_ago(amount, unit))
 
 
-@given(parsers.parse('Alice played "{mapname}" {amount:d} {unit} ago'))
-def _alice_played(db, players, mapname, amount, unit):
-    key = f"minqlx:players:{players['Alice'].steam_id}:last_played"
+@given(parsers.parse('{name:w} played "{mapname}" {amount:d} {unit} ago'))
+def _played(db, players, name, mapname, amount, unit):
+    key = f"minqlx:players:{players[name].steam_id}:last_played"
     when(db).exists(key).thenReturn(True)
     when(db).hget(key, mapname).thenReturn(_ago(amount, unit))

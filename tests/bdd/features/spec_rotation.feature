@@ -56,7 +56,7 @@ Feature: Rotating spectators into a running match
     And the spec rotation is empty
 
   Scenario Outline: The rotation steps aside when the balance plugin ignores the situation
-    Given the plugin "<plugin>" ignores the situation
+    Given the balance plugin "<plugin>" ignores the situation
     When Carol tries to join the "red" team
     Then the team switch is allowed
     And the spec rotation is empty
@@ -84,7 +84,7 @@ Feature: Rotating spectators into a running match
 
   Scenario: The command is ignored while the balance plugin ignores the situation
     Given Carol waits in the spec rotation
-    And the plugin "balancetwo" ignores the situation
+    And the balance plugin ignores the situation
     When Carol sends the client command "team s"
     Then Carol is not told anything
     And the spec rotation holds Carol
@@ -137,7 +137,7 @@ Feature: Rotating spectators into a running match
 
   Scenario: Switches are ignored while the balance plugin ignores the situation
     Given Carol waits in the spec rotation
-    And the plugin "balancetwo" ignores the situation
+    And the balance plugin ignores the situation
     When Dave switches to the "red" team from the "spectator" team
     Then Carol is not put on any team
 
@@ -196,14 +196,14 @@ Feature: Rotating spectators into a running match
 
   Scenario: A rotation entry of a player who left is skipped
     Given Dave is on the "red" team
-    And the Steam ID 999 waits in the spec rotation
+    And a player who has left waits in the spec rotation
     When round 2 counts down
     Then the spec rotation is empty
 
   Scenario: The countdown leaves the rotation empty while the balance plugin ignores the situation
     Given Dave is on the "red" team
     And a game on "campgrounds" is counting down
-    And the plugin "balancetwo" ignores the situation
+    And the balance plugin ignores the situation
     When the countdown runs
     Then the spec rotation is empty
 
@@ -261,7 +261,7 @@ Feature: Rotating spectators into a running match
 
   Scenario: Nobody is replaced while the balance plugin ignores the situation
     Given Carol waits in the spec rotation
-    And the plugin "mybalance" ignores the situation
+    And the balance plugin ignores the situation
     When Alice disconnects
     Then Carol is not put on any team
 
@@ -285,7 +285,7 @@ Feature: Rotating spectators into a running match
     Then Dave is not told anything
 
   Scenario: Nobody is invited while the balance plugin ignores the situation
-    Given the plugin "balancetwo" ignores the situation
+    Given the balance plugin ignores the situation
     When Dave has loaded
     Then Dave is not told anything
 
@@ -324,7 +324,7 @@ Feature: Rotating spectators into a running match
   Scenario: The rotation is not touched while the balance plugin ignores the situation
     Given Dave is on the "red" team
     And Carol waits in the spec rotation
-    And the plugin "balancetwo" ignores the situation
+    And the balance plugin ignores the situation
     When round 2 counts down
     Then Carol is not put on any team
 
@@ -397,7 +397,7 @@ Feature: Rotating spectators into a running match
 
   Scenario: Nothing is swapped while the balance plugin ignores the situation
     Given Eve waits in the spec rotation
-    And the plugin "balancetwo" ignores the situation
+    And the balance plugin ignores the situation
     When round 1 ends with a win for red
     Then Eve is not put on any team
 
