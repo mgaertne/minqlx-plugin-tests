@@ -3,7 +3,7 @@ from typing import Any, cast
 
 import pytest
 import requests
-from hamcrest import assert_that, equal_to, has_item
+from hamcrest import assert_that, empty, equal_to, has_item, is_
 from minqlx_plugin_test import (
     assert_player_received_center_print,
     assert_player_was_put_on,
@@ -94,7 +94,7 @@ class TestQlstatsPrivacyPolicy:
 
         self.plugin.handle_player_connect(connecting_player)
 
-        assert_that(self.plugin.plugin_enabled, equal_to(False))
+        assert_that(self.plugin.plugin_enabled, is_(False))
 
     @pytest.mark.usefixtures("game_in_progress")
     def test_handle_player_connect_wrong_version_of_balance_plugin(self, mock_channel):
@@ -104,7 +104,7 @@ class TestQlstatsPrivacyPolicy:
 
         self.plugin.handle_player_connect(connecting_player)
 
-        assert_that(self.plugin.plugin_enabled, equal_to(False))
+        assert_that(self.plugin.plugin_enabled, is_(False))
 
     @pytest.mark.usefixtures("game_in_progress")
     def test_handle_player_connect(self):
@@ -412,7 +412,7 @@ class TestQlstatsPrivacyPolicy:
 
         self.plugin.handle_player_disconnect(player, "quit")
 
-        assert_that(player.steam_id not in self.plugin.join_attempts, equal_to(True))
+        assert_that(player.steam_id not in self.plugin.join_attempts, is_(True))
 
     @pytest.mark.usefixtures("game_in_progress")
     def test_handle_team_switch_attempt_no_balance_plugin(self, mock_channel):
@@ -423,7 +423,7 @@ class TestQlstatsPrivacyPolicy:
 
         self.plugin.handle_team_switch_attempt(switching_player, "spectator", "any")
 
-        assert_that(self.plugin.plugin_enabled, equal_to(False))
+        assert_that(self.plugin.plugin_enabled, is_(False))
 
     @pytest.mark.usefixtures("game_in_progress")
     def test_handle_team_switch_attempt_plugin_disabled(self):
@@ -478,7 +478,7 @@ class TestQlstatsPrivacyPolicy:
         assert_player_received_center_print(specced_player, matches(r"\^3Join not allowed.*"))
         assert_player_was_told(specced_player, matches(".*Open qlstats.net.*"))
         assert_that(return_code, equal_to(minqlx.RET_STOP_ALL))
-        assert_that(specced_player.steam_id in self.plugin.join_attempts, equal_to(True))
+        assert_that(specced_player.steam_id in self.plugin.join_attempts, is_(True))
 
     @pytest.mark.usefixtures("game_in_progress")
     def test_handle_team_switch_attempt_player_has_forbidden_privacy_setting_with_unlimited_join_attempts(
@@ -496,7 +496,7 @@ class TestQlstatsPrivacyPolicy:
         assert_player_received_center_print(specced_player, matches(r"\^3Join not allowed.*"))
         assert_player_was_told(specced_player, matches(r".*Open qlstats\.net.*"))
         assert_that(return_code, equal_to(minqlx.RET_STOP_ALL))
-        assert_that(specced_player.steam_id not in self.plugin.join_attempts, equal_to(True))
+        assert_that(specced_player.steam_id not in self.plugin.join_attempts, is_(True))
 
     @pytest.mark.usefixtures("game_in_progress")
     def test_handle_team_switch_attempt_player_has_forbidden_privacy_setting_moved_to_spec(
@@ -515,7 +515,7 @@ class TestQlstatsPrivacyPolicy:
         assert_player_was_put_on(specced_player, "spectator")
 
     @pytest.mark.usefixtures("game_in_progress")
-    def test_handle_team_switch_attempt_player_with_max_join_attempts_equal_tokicked(
+    def test_handle_team_switch_attempt_player_with_max_join_attempts_is_kicked(
         self,
     ):
         kicked_player = fake_player(123, "Test Player")
@@ -554,7 +554,7 @@ class TestQlstatsPrivacyPolicy:
         assert_that(return_code, equal_to(minqlx.RET_NONE))
 
     @pytest.mark.usefixtures("game_in_progress")
-    def test_handle_team_switch_attempt_player_moved_to_spec_equal_tofine(self):
+    def test_handle_team_switch_attempt_player_moved_to_spec_is_fine(self):
         specced_player = fake_player(123, "Test Player")
         connected_players(specced_player)
         # noinspection PyUnresolvedReferences
@@ -608,7 +608,7 @@ class TestQlstatsPrivacyPolicy:
         self.plugin.cmd_switch_plugin(stand_in(Player), ["!policy"], mock_channel)
 
         mock_channel.assert_was_replied(matches(".*QLStats policy check disabled.*"))
-        assert_that(self.plugin.plugin_enabled, equal_to(False))
+        assert_that(self.plugin.plugin_enabled, is_(False))
 
     @pytest.mark.usefixtures("game_in_progress")
     def test_cmd_switch_plugin_with_no_balance_plugin(self, mock_channel):
@@ -618,7 +618,7 @@ class TestQlstatsPrivacyPolicy:
 
         self.plugin.cmd_switch_plugin(stand_in(Player), ["!policy"], mock_channel)
 
-        assert_that(self.plugin.plugin_enabled, equal_to(False))
+        assert_that(self.plugin.plugin_enabled, is_(False))
 
     @pytest.mark.usefixtures("game_in_progress")
     def test_cmd_switch_plugin_enables_policy_check(self, mock_channel):
@@ -627,7 +627,7 @@ class TestQlstatsPrivacyPolicy:
 
         self.plugin.cmd_switch_plugin(stand_in(Player), ["!policy"], mock_channel)
 
-        assert_that(self.plugin.plugin_enabled, equal_to(True))
+        assert_that(self.plugin.plugin_enabled, is_(True))
         mock_channel.assert_was_replied(matches(".*QLStats policy check enabled.*"))
 
     @pytest.mark.usefixtures("game_in_progress")
@@ -711,7 +711,7 @@ class TestQlstatsPrivacyPolicy:
 
         inspect.unwrap(plugin.remove_thread)(plugin, 1234)
 
-        assert_that(plugin.connectthreads, equal_to({}))
+        assert_that(plugin.connectthreads, empty())
 
     @pytest.mark.usefixtures("game_in_progress")
     def test_remove_thread_does_nothing_if_thread_does_not_exist(self):

@@ -141,7 +141,8 @@ class TestAdmin:
         verify(auth_context, times=1).send(contains("Wrong password"))
 
     @pytest.mark.asyncio
-    async def test_third_failed_auth_attempt_bars_user_from_auth(self, bot, auth_context, user, bar_timer):
+    @pytest.mark.usefixtures("bar_timer")
+    async def test_third_failed_auth_attempt_bars_user_from_auth(self, bot, auth_context, user):
         auth_context.message.content = "!auth wrong password"
         extension = AdminCog(bot)
         extension.auth_attempts[user.id] = 1

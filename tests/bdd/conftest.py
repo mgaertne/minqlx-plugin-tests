@@ -13,6 +13,7 @@ from minqlx_plugin_test import (
     fake_runtime,
     game_start_data,
     negated,
+    round_end_data,
     setup_cvar,
     setup_game_in_progress,
     setup_game_in_warmup,
@@ -80,12 +81,6 @@ class FakeRedis:
 @pytest.fixture(name="db")
 def _db():
     return FakeRedis()
-
-
-@pytest.fixture(autouse=True)
-def _forget_plugin_registrations():
-    yield
-    fake_runtime.reset_registrations()
 
 
 @pytest.fixture(name="players")
@@ -197,7 +192,7 @@ def _score_is(red, blue):
 
 @when_step(parsers.parse('the "{team}" team wins a round'))
 def _team_wins_a_round(plugin, team):
-    inspect.unwrap(plugin.handle_round_end)(plugin, {"TEAM_WON": team.upper(), "ROUND": 1})
+    inspect.unwrap(plugin.handle_round_end)(plugin, round_end_data(TEAM_WON=team.upper(), ROUND=1))
 
 
 @given(parsers.parse('{name} typed "{message}"'))

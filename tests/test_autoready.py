@@ -4,7 +4,7 @@ import time
 from datetime import datetime, timedelta
 
 import pytest
-from hamcrest import assert_that, equal_to, is_, not_
+from hamcrest import assert_that, equal_to, is_, none, not_
 from minqlx_plugin_test import (
     assert_plugin_center_printed,
     assert_plugin_played_sound,
@@ -236,7 +236,7 @@ class TestAutoReady:
 
         verify(timer).stop()
         assert_that(self.plugin.current_timer, equal_to(-1))
-        assert_that(self.plugin.timer, equal_to(None))
+        assert_that(self.plugin.timer, none())
 
     @pytest.mark.usefixtures("no_minqlx_game")
     def test_handle_team_switch_with_no_game(self, timer):
@@ -487,7 +487,7 @@ class TestAutoReady:
         self.plugin.handle_player_disconnect(disconnecting_player, "ragequit")
 
         verify(alive_timer).stop()
-        assert_that(self.plugin.timer, equal_to(None))
+        assert_that(self.plugin.timer, none())
         assert_that(self.plugin.current_timer, equal_to(-1))
 
     def test_make_sure_game_really_starts_timer_no_longer_valid(self, alive_timer):

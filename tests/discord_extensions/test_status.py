@@ -183,8 +183,8 @@ class TestStatus:
         verify(context, times=1).reply(" Currently no game running.")
 
     @pytest.mark.asyncio
-    @pytest.mark.usefixtures("no_minqlx_game")
-    async def test_slash_trigger_status(self, bot, interaction, triggered_channel):
+    @pytest.mark.usefixtures("no_minqlx_game", "triggered_channel")
+    async def test_slash_trigger_status(self, bot, interaction):
         extension = Status(bot)
 
         await extension.slash_trigger_status(interaction)

@@ -1,13 +1,14 @@
 import inspect
 
 import pytest
-from hamcrest import assert_that, equal_to
+from hamcrest import assert_that, empty, equal_to, none
 from minqlx_plugin_test import (
     assert_player_was_put_on,
     assert_plugin_sent_to_console,
     connected_players,
     editable_game,
     fake_player,
+    round_end_data,
 )
 from mockito import matches, mock, patch_dict, verify, when
 
@@ -74,7 +75,7 @@ class TestAutoRebalance:
         return_code = self.plugin.handle_team_switch_attempt(last_new_player, "red", "spectator")
 
         assert_that(return_code, equal_to(minqlx.RET_NONE))
-        assert_that(self.plugin.last_new_player_id, equal_to(None))
+        assert_that(self.plugin.last_new_player_id, none())
 
     @pytest.mark.usefixtures("game_in_progress")
     def test_handle_team_switch_attempt_no_balance_plugin_loaded(self):
@@ -122,7 +123,7 @@ class TestAutoRebalance:
         return_code = self.plugin.handle_team_switch_attempt(new_player, "spectator", "red")
 
         assert_that(return_code, equal_to(minqlx.RET_STOP_ALL))
-        assert_that(self.plugin.last_new_player_id, equal_to(None))
+        assert_that(self.plugin.last_new_player_id, none())
         assert_player_was_put_on(new_player, "blue")
 
     @pytest.mark.usefixtures("game_in_progress")
@@ -183,7 +184,7 @@ class TestAutoRebalance:
         return_code = self.plugin.handle_team_switch_attempt(new_player, "spectator", "red")
 
         assert_that(return_code, equal_to(minqlx.RET_NONE))
-        assert_that(self.plugin.last_new_player_id, equal_to(None))
+        assert_that(self.plugin.last_new_player_id, none())
 
     @pytest.mark.usefixtures("game_in_progress")
     def test_handle_team_switch_attempt_fourth_player_joins_teams_already_balanced(
@@ -208,7 +209,7 @@ class TestAutoRebalance:
         return_code = self.plugin.handle_team_switch_attempt(new_player, "spectator", "blue")
 
         assert_that(return_code, equal_to(minqlx.RET_NONE))
-        assert_that(self.plugin.last_new_player_id, equal_to(None))
+        assert_that(self.plugin.last_new_player_id, none())
 
     @pytest.mark.usefixtures("game_in_progress")
     def test_handle_team_switch_attempt_fourth_player_joins_wrong_teams(self):
@@ -231,7 +232,7 @@ class TestAutoRebalance:
         return_code = self.plugin.handle_team_switch_attempt(new_player, "spectator", "red")
 
         assert_that(return_code, equal_to(minqlx.RET_STOP_ALL))
-        assert_that(self.plugin.last_new_player_id, equal_to(None))
+        assert_that(self.plugin.last_new_player_id, none())
         assert_player_was_put_on(new_player, "blue")
 
     @pytest.mark.usefixtures("game_in_progress")
@@ -257,7 +258,7 @@ class TestAutoRebalance:
         return_code = self.plugin.handle_team_switch_attempt(new_player, "spectator", "red")
 
         assert_that(return_code, equal_to(minqlx.RET_STOP_ALL))
-        assert_that(self.plugin.last_new_player_id, equal_to(None))
+        assert_that(self.plugin.last_new_player_id, none())
         assert_player_was_put_on(new_player, "blue")
         assert_player_was_put_on(new_blue_player, "red")
 
@@ -284,7 +285,7 @@ class TestAutoRebalance:
         return_code = self.plugin.handle_team_switch_attempt(new_player, "spectator", "blue")
 
         assert_that(return_code, equal_to(minqlx.RET_NONE))
-        assert_that(self.plugin.last_new_player_id, equal_to(None))
+        assert_that(self.plugin.last_new_player_id, none())
         assert_player_was_put_on(new_player, "blue", times=0)
         assert_player_was_put_on(new_blue_player, "red")
 
@@ -304,29 +305,29 @@ class TestAutoRebalance:
 
         self.plugin.handle_round_start(3)
 
-        assert_that(self.plugin.last_new_player_id, equal_to(None))
+        assert_that(self.plugin.last_new_player_id, none())
 
     @pytest.mark.usefixtures("no_minqlx_game")
     def test_handle_round_end_no_game_running(self):
-        return_code = inspect.unwrap(self.plugin.handle_round_end)(self.plugin, {"TEAM_WON": "RED"})
+        return_code = inspect.unwrap(self.plugin.handle_round_end)(self.plugin, round_end_data(TEAM_WON="RED"))
 
         assert_that(return_code, equal_to(minqlx.RET_NONE))
 
     @pytest.mark.parametrize("game_in_progress", ["game_type=rr"], indirect=True)
     def test_handle_round_end_wrong_gametype(self, game_in_progress):
-        return_code = inspect.unwrap(self.plugin.handle_round_end)(self.plugin, {"TEAM_WON": "RED"})
+        return_code = inspect.unwrap(self.plugin.handle_round_end)(self.plugin, round_end_data(TEAM_WON="RED"))
 
         assert_that(return_code, equal_to(minqlx.RET_NONE))
 
     @pytest.mark.parametrize("game_in_progress", ["roundlimit=8,red_score=8,blue_score=3"], indirect=True)
     def test_handle_round_end_roundlimit_reached(self, game_in_progress):
-        return_code = inspect.unwrap(self.plugin.handle_round_end)(self.plugin, {"TEAM_WON": "RED"})
+        return_code = inspect.unwrap(self.plugin.handle_round_end)(self.plugin, round_end_data(TEAM_WON="RED"))
 
         assert_that(return_code, equal_to(minqlx.RET_NONE))
 
     @pytest.mark.parametrize("game_in_progress", ["roundlimit=8,red_score=4,blue_score=3"], indirect=True)
     def test_handle_round_end_suggestion_threshold_not_met(self, game_in_progress):
-        return_code = inspect.unwrap(self.plugin.handle_round_end)(self.plugin, {"TEAM_WON": "RED"})
+        return_code = inspect.unwrap(self.plugin.handle_round_end)(self.plugin, round_end_data(TEAM_WON="RED"))
 
         assert_that(return_code, equal_to(minqlx.RET_NONE))
 
@@ -342,7 +343,7 @@ class TestAutoRebalance:
             blue_player1,
         )
 
-        return_code = inspect.unwrap(self.plugin.handle_round_end)(self.plugin, {"TEAM_WON": "RED"})
+        return_code = inspect.unwrap(self.plugin.handle_round_end)(self.plugin, round_end_data(TEAM_WON="RED"))
 
         assert_that(return_code, equal_to(minqlx.RET_NONE))
 
@@ -360,7 +361,7 @@ class TestAutoRebalance:
             blue_player2,
         )
 
-        inspect.unwrap(self.plugin.handle_round_end)(self.plugin, {"TEAM_WON": "RED"})
+        inspect.unwrap(self.plugin.handle_round_end)(self.plugin, round_end_data(TEAM_WON="RED"))
 
         players = {p.steam_id: "ca" for p in [red_player1, red_player2, blue_player1, blue_player2]}
         verify(mocked_balance_plugin).add_request(players, mocked_balance_plugin.callback_teams, minqlx.CHAT_CHANNEL)
@@ -381,7 +382,7 @@ class TestAutoRebalance:
             blue_player2,
         )
 
-        return_code = inspect.unwrap(self.plugin.handle_round_end)(self.plugin, {"TEAM_WON": "RED"})
+        return_code = inspect.unwrap(self.plugin.handle_round_end)(self.plugin, round_end_data(TEAM_WON="RED"))
 
         assert_that(return_code, equal_to(minqlx.RET_NONE))
 
@@ -400,7 +401,7 @@ class TestAutoRebalance:
         )
         self.plugin.winning_teams = ["red", "blue", "red"]
 
-        inspect.unwrap(self.plugin.handle_round_end)(self.plugin, {"TEAM_WON": "RED"})
+        inspect.unwrap(self.plugin.handle_round_end)(self.plugin, round_end_data(TEAM_WON="RED"))
 
         assert_that(self.plugin.winning_teams, equal_to(["red", "blue", "red", "red"]))
 
@@ -419,7 +420,7 @@ class TestAutoRebalance:
         )
         self.plugin.winning_teams = ["blue", "red", "red"]
 
-        inspect.unwrap(self.plugin.handle_round_end)(self.plugin, {"TEAM_WON": "RED"})
+        inspect.unwrap(self.plugin.handle_round_end)(self.plugin, round_end_data(TEAM_WON="RED"))
 
         players = {p.steam_id: "ca" for p in [red_player1, red_player2, blue_player1, blue_player2]}
         verify(mocked_balance_plugin).add_request(players, mocked_balance_plugin.callback_teams, minqlx.CHAT_CHANNEL)
@@ -441,7 +442,7 @@ class TestAutoRebalance:
         )
         self.plugin.winning_teams = ["blue", "blue", "blue", "red", "red", "red", "red"]
 
-        inspect.unwrap(self.plugin.handle_round_end)(self.plugin, {"TEAM_WON": "RED"})
+        inspect.unwrap(self.plugin.handle_round_end)(self.plugin, round_end_data(TEAM_WON="RED"))
 
         players = {p.steam_id: "ca" for p in [red_player1, red_player2, blue_player1, blue_player2]}
         verify(mocked_balance_plugin, times=0).add_request(
@@ -454,4 +455,4 @@ class TestAutoRebalance:
 
         self.plugin.handle_reset_winning_teams()
 
-        assert_that(self.plugin.winning_teams, equal_to([]))
+        assert_that(self.plugin.winning_teams, empty())

@@ -1,12 +1,12 @@
+import functools
 import inspect
 import logging
-import threading
 import time
 
 import pytest
 import redis
 import requests
-from hamcrest import assert_that, equal_to
+from hamcrest import assert_that, empty, equal_to, is_, none
 from minqlx_plugin_test import (
     assert_plugin_sent_to_console,
     connected_players,
@@ -68,6 +68,10 @@ class TestMercifulEloLimit:
 
         self.plugin = merciful_elo_limit()
         when(self.plugin).remove_thread(any_).thenReturn(None)
+        when(self.plugin).blink2(...).thenAnswer(
+            functools.partial(inspect.unwrap(merciful_elo_limit.blink2), self.plugin)
+        )
+        when(time).sleep(...).thenReturn(None)
 
     def setup_balance_ratings(self, player_elos):
         gametype = editable_game().type_short if player_elos else None
@@ -92,7 +96,7 @@ class TestMercifulEloLimit:
 
         self.plugin.handle_map_change("campgrounds", "ca")
 
-        assert_that(self.plugin.tracked_player_sids, equal_to(set()))
+        assert_that(self.plugin.tracked_player_sids, empty())
 
     @pytest.mark.usefixtures("game_in_progress")
     def test_handle_map_change_resets_announced_player_ids(self):
@@ -102,7 +106,7 @@ class TestMercifulEloLimit:
 
         self.plugin.handle_map_change("campgrounds", "ca")
 
-        assert_that(self.plugin.announced_player_elos, equal_to(set()))
+        assert_that(self.plugin.announced_player_elos, empty())
 
     @pytest.mark.usefixtures("game_in_progress")
     def test_handle_map_change_fetches_elos_of_connected_players(self):
@@ -365,7 +369,6 @@ class TestMercifulEloLimit:
         connected_players(player1, player2)
         self.setup_balance_ratings({(player1, 900), (player2, 799)})
 
-        patch(time.sleep, lambda _: None)
         when(merciful_db).zrangebyscore(any_, any_, any_).thenReturn([123, 455])
 
         self.plugin.callback_ratings([player1, player2], minqlx.CHAT_CHANNEL)
@@ -380,7 +383,6 @@ class TestMercifulEloLimit:
         connected_players(player1, player2)
         self.setup_balance_ratings({(player1, 900), (player2, 799)})
 
-        patch(time.sleep, lambda _: None)
         when(merciful_db).zrangebyscore(any_, any_, any_).thenReturn([123, 456])
 
         self.plugin.callback_ratings([player1, player2], minqlx.CHAT_CHANNEL)
@@ -395,7 +397,6 @@ class TestMercifulEloLimit:
         self.setup_balance_ratings({(player1, 900), (player2, 799)})
         self.plugin.announced_player_elos = {456}
 
-        patch(time.sleep, lambda _: None)
         when(merciful_db).zrangebyscore(any_, any_, any_).thenReturn([123, 456])
 
         self.plugin.callback_ratings([player1, player2], minqlx.CHAT_CHANNEL)
@@ -410,7 +411,6 @@ class TestMercifulEloLimit:
         self.setup_balance_ratings({(player1, 900), (player2, 799)})
         self.plugin.tracked_player_sids.add(player2.steam_id)
 
-        patch(time.sleep, lambda _: None)
         when(merciful_db).zrangebyscore(any_, any_, any_).thenReturn([123, 456])
 
         self.plugin.callback_ratings([player1, player2], minqlx.CHAT_CHANNEL)
@@ -428,13 +428,9 @@ class TestMercifulEloLimit:
         self.setup_balance_ratings({(player1, 900), (player2, 799), (player3, 600)})
         self.setup_exception_list("mybalance", [player3])
 
-        patch(time.sleep, lambda _: None)
         when(merciful_db).zrangebyscore(any_, any_, any_).thenReturn([123, 456])
 
         self.plugin.callback_ratings([player1, player2, player3], minqlx.CHAT_CHANNEL)
-        for plugin_thread in threading.enumerate():
-            if plugin_thread.name.endswith("minqlxthread"):
-                plugin_thread.join(timeout=2)
 
         verify(player2, times=12).center_print(matches(".*Skill warning.*8.*matches left.*"))
         verify(player2).tell(matches(".*Skill Warning.*qlstats.*below.*800.*8.*of 10 application matches.*"))
@@ -448,7 +444,6 @@ class TestMercifulEloLimit:
         connected_players(player1, player2)
         self.setup_balance_ratings({(player1, 900), (player2, 799)})
 
-        patch(time.sleep, lambda _: None)
         when(merciful_db).zrangebyscore(any_, any_, any_).thenReturn([123])
 
         self.plugin.callback_ratings([player1, player2], minqlx.CHAT_CHANNEL)
@@ -519,8 +514,8 @@ class TestMercifulEloLimit:
         verify(merciful_db).zadd(f"minqlx:players:{player2.steam_id}:minelo:games", any_, any_)
         verify(merciful_db, times=0).zadd(f"minqlx:players:{player3.steam_id}:minelo:games", any_, any_)
 
-    @pytest.mark.usefixtures("game_in_progress")
-    def test_handle_round_start_starts_tracking_for_low_elo_player(self, merciful_db):
+    @pytest.mark.usefixtures("game_in_progress", "merciful_db")
+    def test_handle_round_start_starts_tracking_for_low_elo_player(self):
         player1 = fake_player(123, "Fake Player1", team="red")
         player2 = fake_player(456, "Fake Player2", team="blue")
         connected_players(player1, player2)
@@ -555,8 +550,8 @@ class TestMercifulEloLimit:
         verify(merciful_db, times=0).zremrangebyscore(any_, any_, any_)
         verify(merciful_db, times=0).zadd(any_, any_, any_)
 
-    @pytest.mark.usefixtures("no_minqlx_game")
-    def test_handle_round_start_with_no_game_running(self, merciful_db):
+    @pytest.mark.usefixtures("no_minqlx_game", "merciful_db")
+    def test_handle_round_start_with_no_game_running(self):
         player1 = fake_player(123, "Fake Player1", team="red")
         player2 = fake_player(456, "Fake Player2", team="blue")
         connected_players(player1, player2)
@@ -570,7 +565,8 @@ class TestMercifulEloLimit:
         ).add_request(any_, any_, any_)
 
     @pytest.mark.parametrize("game_in_progress", ["game_type=unsupported"], indirect=True)
-    def test_handle_round_start_with_unsupported_gametype(self, game_in_progress, merciful_db):
+    @pytest.mark.usefixtures("merciful_db")
+    def test_handle_round_start_with_unsupported_gametype(self, game_in_progress):
         player1 = fake_player(123, "Fake Player1", team="red")
         player2 = fake_player(456, "Fake Player2", team="blue")
         connected_players(player1, player2)
@@ -583,8 +579,8 @@ class TestMercifulEloLimit:
             times=0,
         ).add_request(any_, any_, any_)
 
-    @pytest.mark.usefixtures("game_in_progress")
-    def test_handle_round_start_with_no_balance_plugin(self, merciful_db):
+    @pytest.mark.usefixtures("game_in_progress", "merciful_db")
+    def test_handle_round_start_with_no_balance_plugin(self):
         player1 = fake_player(123, "Fake Player1", team="red")
         player2 = fake_player(456, "Fake Player2", team="blue")
         connected_players(player1, player2)
@@ -620,8 +616,8 @@ class TestMercifulEloLimit:
 
         mock_channel.assert_was_replied(matches(r"Fake Player2 \(elo: 799\):.*7.*application matches left"))
 
-    @pytest.mark.usefixtures("game_in_progress")
-    def test_cmd_mercis_replies_to_main_channel_instead_of_team_chat(self, chat_channel, merciful_db):
+    @pytest.mark.usefixtures("game_in_progress", "chat_channel")
+    def test_cmd_mercis_replies_to_main_channel_instead_of_team_chat(self, merciful_db):
         player = fake_player(666, "Cmd using Player")
         player1 = fake_player(123, "Fake Player1", team="red")
         player2 = fake_player(456, "Fake Player2", team="blue")
@@ -643,8 +639,8 @@ class TestMercifulEloLimit:
 
         verify(minqlx.CHAT_CHANNEL).reply(matches(r"Fake Player2 \(elo: 799\):.*7.*application matches left"))
 
-    @pytest.mark.usefixtures("game_in_progress")
-    def test_cmd_mercis_shows_no_mercis_if_no_player_using_their_application_matches(self, merciful_db, chat_channel):
+    @pytest.mark.usefixtures("game_in_progress", "chat_channel")
+    def test_cmd_mercis_shows_no_mercis_if_no_player_using_their_application_matches(self, merciful_db):
         player = fake_player(666, "Cmd using Player")
         connected_players(player)
         self.setup_balance_ratings({(player, 1400)})
@@ -698,8 +694,8 @@ class TestMercifulEloLimit:
             )
         )
 
-    @pytest.mark.usefixtures("game_in_progress")
-    def test_cmd_merci_grants_another_application_match_by_name(self, merciful_db, chat_channel):
+    @pytest.mark.usefixtures("game_in_progress", "chat_channel")
+    def test_cmd_merci_grants_another_application_match_by_name(self, merciful_db):
         player = fake_player(666, "Cmd using Player")
         tracked_player = fake_player(123, "TrackedPlayer")
         when(merciful_db).exists(f"minqlx:players:{tracked_player.steam_id}:minelo:games").thenReturn(True)
@@ -715,8 +711,8 @@ class TestMercifulEloLimit:
         assert_that(return_code, equal_to(minqlx.RET_NONE))
         verify(minqlx.CHAT_CHANNEL).reply(matches("TrackedPlayer.* has been granted another application game"))
 
-    @pytest.mark.usefixtures("game_in_progress")
-    def test_cmd_merci_grants_another_application_match_by_steam_id(self, merciful_db, chat_channel):
+    @pytest.mark.usefixtures("game_in_progress", "chat_channel")
+    def test_cmd_merci_grants_another_application_match_by_steam_id(self, merciful_db):
         player = fake_player(666, "Cmd using Player")
         tracked_player = fake_player(123, "TrackedPlayer")
         when(merciful_db).exists(f"minqlx:players:{tracked_player.steam_id}:minelo:games").thenReturn(True)
@@ -732,8 +728,8 @@ class TestMercifulEloLimit:
         assert_that(return_code, equal_to(minqlx.RET_NONE))
         verify(minqlx.CHAT_CHANNEL).reply(matches("TrackedPlayer.* has been granted another application game"))
 
-    @pytest.mark.usefixtures("game_in_progress")
-    def test_cmd_merci_grants_another_application_match_by_id_in_game(self, merciful_db, chat_channel):
+    @pytest.mark.usefixtures("game_in_progress", "chat_channel")
+    def test_cmd_merci_grants_another_application_match_by_id_in_game(self, merciful_db):
         player = fake_player(666, "Cmd using Player")
         tracked_player = fake_player(123, "TrackedPlayer")
         when(merciful_db).exists(f"minqlx:players:{tracked_player.steam_id}:minelo:games").thenReturn(True)
@@ -756,7 +752,7 @@ class TestMercifulEloLimit:
 
         inspect.unwrap(plugin.remove_thread)(plugin, 1234)
 
-        assert_that(plugin.connectthreads, equal_to({}))
+        assert_that(plugin.connectthreads, empty())
 
     @pytest.mark.usefixtures("game_in_progress")
     def test_remove_thread_does_nothing_if_thread_does_not_exist(self):
@@ -793,14 +789,14 @@ class TestConnectThread:
     def test_elo_for_when_result_is_not_parsed_yet(self):
         return_code = self.connect_thread.elo_for("ca")
 
-        assert_that(return_code, equal_to(None))
+        assert_that(return_code, none())
 
     def test_elo_for_when_result_did_not_contain_elo(self):
         self.connect_thread._is_parsed.set()
 
         return_code = self.connect_thread.elo_for("ca")
 
-        assert_that(return_code, equal_to(None))
+        assert_that(return_code, none())
 
     def test_elo_for_when_ratings_have_been_stored(self):
         self.connect_thread._is_parsed.set()
@@ -815,7 +811,7 @@ class TestConnectThread:
 
         self.connect_thread.run()
 
-        assert_that(self.connect_thread.is_parsed(), equal_to(False))
+        assert_that(self.connect_thread.is_parsed(), is_(False))
         verify(mocked_logger).debug(matches("request exception: Test Exception"))
 
     def test_with_missing_players_section_in_qlstats_response(self, qlstats_response, mocked_logger):
@@ -823,7 +819,7 @@ class TestConnectThread:
 
         self.connect_thread.run()
 
-        assert_that(self.connect_thread.is_parsed(), equal_to(False))
+        assert_that(self.connect_thread.is_parsed(), is_(False))
         verify(mocked_logger).debug(matches(".*Invalid response content.*"))
 
     def test_run_with_wrong_player_in_qlstats_response(self, qlstats_response, mocked_logger):
@@ -831,7 +827,7 @@ class TestConnectThread:
 
         self.connect_thread.run()
 
-        assert_that(self.connect_thread.is_parsed(), equal_to(False))
+        assert_that(self.connect_thread.is_parsed(), is_(False))
         verify(mocked_logger).debug(matches(".*did not include data for.*requested player.*"))
 
     def test_proper_qlstats_response(self, qlstats_response):
@@ -839,5 +835,5 @@ class TestConnectThread:
 
         self.connect_thread.run()
 
-        assert_that(self.connect_thread.is_parsed(), equal_to(True))
+        assert_that(self.connect_thread.is_parsed(), is_(True))
         assert_that(self.connect_thread.elo_for("ca"), equal_to(1234))

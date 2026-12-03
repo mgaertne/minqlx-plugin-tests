@@ -140,7 +140,8 @@ class TestLastPlayed:
 
         mock_channel.assert_was_replied(any_, times=0)
 
-    def test_handle_last_played_map_never_logged_as_played(self, lastplayed_db, game_in_warmup, player, mock_channel):
+    @pytest.mark.usefixtures("lastplayed_db")
+    def test_handle_last_played_map_never_logged_as_played(self, game_in_warmup, player, mock_channel):
         game_in_warmup.map = "campgrounds"
 
         self.plugin.cmd_last_played(player, ["!last_played"], mock_channel)

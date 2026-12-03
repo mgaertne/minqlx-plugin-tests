@@ -11,7 +11,7 @@ from discord import ChannelType, Message, Status, TextChannel, User
 
 # noinspection PyPackageRequirements
 from discord.ext.commands import Bot
-from hamcrest import assert_that, equal_to
+from hamcrest import assert_that, empty, equal_to, none
 from minqlx_plugin_test import (
     assert_plugin_sent_to_console,
     connected_players,
@@ -250,7 +250,7 @@ class TestMyDiscordBotTests:
     def test_team_data_with_empty_player_list(self):
         team_data = mydiscordbot.team_data([])
 
-        assert_that(team_data, equal_to(""))
+        assert_that(team_data, empty())
 
     def test_team_data_with_limit(self):
         player_list = [
@@ -453,7 +453,8 @@ class TestSimpleAsyncDiscord:
         self.setup_discord_members()
         self.setup_discord_channels()
 
-        self.discord_client.loop = asyncio.new_event_loop()
+        self.discord_client.loop = mock()
+        when(asyncio).run_coroutine_threadsafe(...).thenAnswer(lambda coroutine, loop: coroutine.close())
 
     def setup_discord_library(self):
         self.setup_discord_client_mock_common()
@@ -649,8 +650,8 @@ class TestSimpleAsyncDiscord:
 
         self.discord.stop()
 
-        verify(self.discord_client, times=0).change_presence(status="offline")
-        verify(self.discord_client, times=0).logout()
+        verify(self.discord_client, times=0).change_presence(...)
+        verify(self.discord_client, times=0).close(...)
 
     def test_relay_message(self):
         relay_channel = self.relay_channel()
@@ -671,7 +672,7 @@ class TestSimpleAsyncDiscord:
         string_set: set[str] = set()
         self.discord.send_to_discord_channels(string_set, "awesome relayed message")
 
-        verify(self.discord_client, times=0)
+        verify(self.discord_client, times=0).get_channel(...)
 
     def test_send_to_discord_channels_for_non_existing_channel(self):
         self.discord.send_to_discord_channels({"6789"}, "awesome relayed message")
@@ -963,7 +964,7 @@ class TestSimpleAsyncDiscord:
             ],
         )
 
-        assert_that(matched_user, equal_to(None))
+        assert_that(matched_user, none())
 
     def test_find_user_match_more_than_one_user_found(self):
         matched_user = SimpleAsyncDiscord.find_user_that_matches(
@@ -974,7 +975,7 @@ class TestSimpleAsyncDiscord:
             ],
         )
 
-        assert_that(matched_user, equal_to(None))
+        assert_that(matched_user, none())
 
     def test_find_user_match_more_than_one_user_found_and_player_informed(self):
         sending_player = fake_player(steam_id=1, name="Player")
@@ -989,7 +990,7 @@ class TestSimpleAsyncDiscord:
 
         verify(sending_player).tell("Found ^62^7 matching discord users for @user:")
         verify(sending_player).tell("@matched_user @another-matched-uSEr ")
-        assert_that(matched_user, equal_to(None))
+        assert_that(matched_user, none())
 
     def test_find_channel_match_exact_match(self):
         exact_matching_channel = mocked_discord_channel(name="general")
@@ -1030,7 +1031,7 @@ class TestSimpleAsyncDiscord:
             ],
         )
 
-        assert_that(matched_channel, equal_to(None))
+        assert_that(matched_channel, none())
 
     def test_find_channel_match_more_than_one_channel_found(self):
         matched_channel = SimpleAsyncDiscord.find_channel_that_matches(
@@ -1041,7 +1042,7 @@ class TestSimpleAsyncDiscord:
             ],
         )
 
-        assert_that(matched_channel, equal_to(None))
+        assert_that(matched_channel, none())
 
     def test_find_channel_match_more_than_one_channel_found_and_player_informed(self):
         sending_player = fake_player(steam_id=1, name="Player")
@@ -1056,7 +1057,7 @@ class TestSimpleAsyncDiscord:
 
         verify(sending_player).tell("Found ^62^7 matching discord channels for #general:")
         verify(sending_player).tell("#matched_general #another-matched-general ")
-        assert_that(matched_channel, equal_to(None))
+        assert_that(matched_channel, none())
 
     def test_triggered_message(self):
         triggered_channel = self.triggered_channel()

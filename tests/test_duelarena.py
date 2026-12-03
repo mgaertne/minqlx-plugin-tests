@@ -2,7 +2,7 @@ import inspect
 from typing import TYPE_CHECKING, Any, cast
 
 import pytest
-from hamcrest import assert_that, empty, equal_to, has_item, has_items
+from hamcrest import assert_that, empty, equal_to, has_item, has_items, is_, none
 from minqlx_plugin_test import (
     assert_player_was_put_on,
     assert_player_was_told,
@@ -11,6 +11,7 @@ from minqlx_plugin_test import (
     connected_players,
     fake_player,
     negated,
+    round_end_data,
     setup_cvars,
     stand_in,
 )
@@ -233,7 +234,7 @@ class TestDuelArenaTests:
         assert_that(return_code, equal_to(minqlx.RET_STOP_ALL))
 
     def assert_duelarena_has_been_activated(self):
-        assert_that(self.plugin.duelarena_game.is_activated(), equal_to(True))
+        assert_that(self.plugin.duelarena_game.is_activated(), is_(True))
         assert_plugin_center_printed("DuelArena activated!")
         assert_plugin_sent_to_console(
             "DuelArena activated! Round winner stays in, loser rotates with spectator. Hit 8 rounds first to win!"
@@ -263,8 +264,8 @@ class TestDuelArenaTests:
             assert_that(self.plugin.duelarena_game.playerset, negated(has_item(player.steam_id)))
 
     def assert_duelarena_has_been_deactivated(self):
-        assert_that(self.plugin.duelarena_game.is_activated(), equal_to(False))
-        assert_that(self.plugin.duelarena_game.is_pending_initialization(), equal_to(False))
+        assert_that(self.plugin.duelarena_game.is_activated(), is_(False))
+        assert_that(self.plugin.duelarena_game.is_pending_initialization(), is_(False))
         assert_plugin_center_printed("DuelArena deactivated!")
         assert_plugin_sent_to_console("DuelArena has been deactivated!")
 
@@ -298,7 +299,7 @@ class TestDuelArenaTests:
 
         self.plugin.handle_team_switch_event(switching_player, "red", "spectator")
 
-        assert_that(self.plugin.duelarena_game.player_spec, equal_to([]))
+        assert_that(self.plugin.duelarena_game.player_spec, empty())
 
     @pytest.mark.usefixtures("game_in_warmup")
     def test_when_game_in_warmup_announcement_is_shown(self):
@@ -324,7 +325,7 @@ class TestDuelArenaTests:
 
         self.plugin.handle_team_switch_event(switching_player, "spectator", "red")
 
-        assert_that(self.plugin.duelarena_game.player_red, equal_to(None))
+        assert_that(self.plugin.duelarena_game.player_red, none())
 
     @pytest.mark.parametrize("game_in_progress", ["game_type=ca"], indirect=True)
     def test_plugin_initiated_switch_to_blue(self, game_in_progress):
@@ -337,7 +338,7 @@ class TestDuelArenaTests:
 
         self.plugin.handle_team_switch_event(switching_player, "spectator", "blue")
 
-        assert_that(self.plugin.duelarena_game.player_blue, equal_to(None))
+        assert_that(self.plugin.duelarena_game.player_blue, none())
 
     @pytest.mark.parametrize("game_in_progress", ["game_type=ca"], indirect=True)
     def test_when_player_disconnects_she_gets_removed_from_playerset(self, game_in_progress):
@@ -423,7 +424,7 @@ class TestDuelArenaTests:
 
         inspect.unwrap(self.plugin.handle_game_countdown)(self.plugin)
 
-        assert_that(self.plugin.duelarena_game.is_activated(), equal_to(True))
+        assert_that(self.plugin.duelarena_game.is_activated(), is_(True))
 
     @pytest.mark.parametrize("game_in_progress", ["game_type=ca"], indirect=True)
     def test_deactivates_duelarena_when_game_countdown_starts_with_too_few_players(self, game_in_progress):
@@ -446,7 +447,7 @@ class TestDuelArenaTests:
 
         inspect.unwrap(self.plugin.handle_game_countdown)(self.plugin)
 
-        assert_that(self.plugin.duelarena_game.is_activated(), equal_to(False))
+        assert_that(self.plugin.duelarena_game.is_activated(), is_(False))
 
     @pytest.mark.parametrize("game_in_progress", ["game_type=ca"], indirect=True)
     def test_leaves_duelarena_activated_when_game_countdown_starts_with_three_players(self, game_in_progress):
@@ -458,7 +459,7 @@ class TestDuelArenaTests:
 
         inspect.unwrap(self.plugin.handle_game_countdown)(self.plugin)
 
-        assert_that(self.plugin.duelarena_game.is_activated(), equal_to(True))
+        assert_that(self.plugin.duelarena_game.is_activated(), is_(True))
 
     @pytest.mark.parametrize("game_in_progress", ["game_type=ca"], indirect=True)
     def test_activates_duelarena_when_not_activated_during_game_countdown_with_three_players(self, game_in_progress):
@@ -526,15 +527,15 @@ class TestDuelArenaTests:
 
     @pytest.mark.usefixtures("no_minqlx_game")
     def test_handle_round_end_with_no_game(self):
-        return_code = inspect.unwrap(self.plugin.handle_round_end)(self.plugin, {"TEAM_WON": "DRAW"})
+        return_code = inspect.unwrap(self.plugin.handle_round_end)(self.plugin, round_end_data(TEAM_WON="DRAW"))
 
-        assert_that(return_code, equal_to(None))
+        assert_that(return_code, none())
 
     @pytest.mark.parametrize("game_in_progress", ["game_type=ft"], indirect=True)
     def test_handle_round_end_with_wrong_gametype(self, game_in_progress):
-        return_code = inspect.unwrap(self.plugin.handle_round_end)(self.plugin, {"TEAM_WON": "DRAW"})
+        return_code = inspect.unwrap(self.plugin.handle_round_end)(self.plugin, round_end_data(TEAM_WON="DRAW"))
 
-        assert_that(return_code, equal_to(None))
+        assert_that(return_code, none())
 
     @pytest.mark.parametrize(
         "game_in_progress",
@@ -542,9 +543,9 @@ class TestDuelArenaTests:
         indirect=True,
     )
     def test_handle_round_end_with_red_team_hit_roundlimit(self, game_in_progress):
-        return_code = inspect.unwrap(self.plugin.handle_round_end)(self.plugin, {"TEAM_WON": "RED"})
+        return_code = inspect.unwrap(self.plugin.handle_round_end)(self.plugin, round_end_data(TEAM_WON="RED"))
 
-        assert_that(return_code, equal_to(None))
+        assert_that(return_code, none())
 
     @pytest.mark.parametrize(
         "game_in_progress",
@@ -552,9 +553,9 @@ class TestDuelArenaTests:
         indirect=True,
     )
     def test_handle_round_end_with_blue_team_hit_roundlimit(self, game_in_progress):
-        return_code = inspect.unwrap(self.plugin.handle_round_end)(self.plugin, {"TEAM_WON": "RED"})
+        return_code = inspect.unwrap(self.plugin.handle_round_end)(self.plugin, round_end_data(TEAM_WON="RED"))
 
-        assert_that(return_code, equal_to(None))
+        assert_that(return_code, none())
 
     @pytest.mark.parametrize("game_in_progress", ["red_score=5,blue_score=2,game_type=ca"], indirect=True)
     def test_handle_round_end_when_duel_was_aborted(self, game_in_progress):
@@ -584,10 +585,10 @@ class TestDuelArenaTests:
         self.queue_up_players(red_player, blue_player, spec_player)
         self.plugin.duelarena_game.initduel = True
 
-        inspect.unwrap(self.plugin.handle_round_end)(self.plugin, {"TEAM_WON": "BLUE"})
+        inspect.unwrap(self.plugin.handle_round_end)(self.plugin, round_end_data(TEAM_WON="BLUE"))
 
-        assert_that(self.plugin.duelarena_game.is_activated(), equal_to(True))
-        assert_that(self.plugin.duelarena_game.initduel, equal_to(False))
+        assert_that(self.plugin.duelarena_game.is_activated(), is_(True))
+        assert_that(self.plugin.duelarena_game.initduel, is_(False))
         self.assert_scores_are({red_player: 5, blue_player: 3, spec_player: 0})
         assert_player_was_put_on(red_player, "spectator")
         assert_player_was_put_on(spec_player, "red")
@@ -602,7 +603,7 @@ class TestDuelArenaTests:
         self.queue_up_players(red_player, blue_player)
         self.plugin.duelarena_game.initduel = True
 
-        inspect.unwrap(self.plugin.handle_round_end)(self.plugin, {"TEAM_WON": "BLUE"})
+        inspect.unwrap(self.plugin.handle_round_end)(self.plugin, round_end_data(TEAM_WON="BLUE"))
 
         self.assert_queue_contains(red_player)
 
@@ -616,7 +617,7 @@ class TestDuelArenaTests:
         self.queue_up_players(red_player, blue_player, spec_player)
         self.plugin.duelarena_game.initduel = True
 
-        inspect.unwrap(self.plugin.handle_round_end)(self.plugin, {"TEAM_WON": "BLUE"})
+        inspect.unwrap(self.plugin.handle_round_end)(self.plugin, round_end_data(TEAM_WON="BLUE"))
 
         assert_player_was_put_on(spec_player, "spectator")
 
@@ -630,7 +631,7 @@ class TestDuelArenaTests:
         self.queue_up_players(red_player, blue_player, spec_player)
         self.plugin.duelarena_game.initduel = True
 
-        inspect.unwrap(self.plugin.handle_round_end)(self.plugin, {"TEAM_WON": "BLUE"})
+        inspect.unwrap(self.plugin.handle_round_end)(self.plugin, round_end_data(TEAM_WON="BLUE"))
 
         assert_player_was_put_on(red_player, "spectator")
         assert_player_was_put_on(blue_player, any_(str), times=0)
@@ -646,7 +647,7 @@ class TestDuelArenaTests:
         self.queue_up_players(red_player, blue_player, spec_player)
         self.plugin.duelarena_game.initduel = True
 
-        inspect.unwrap(self.plugin.handle_round_end)(self.plugin, {"TEAM_WON": "BLUE"})
+        inspect.unwrap(self.plugin.handle_round_end)(self.plugin, round_end_data(TEAM_WON="BLUE"))
 
         assert_player_was_put_on(blue_player, "spectator")
         assert_player_was_put_on(red_player, any_(str), times=0)
@@ -662,7 +663,7 @@ class TestDuelArenaTests:
         self.queue_up_players(red_player, blue_player, spec_player)
         self.plugin.duelarena_game.initduel = True
 
-        inspect.unwrap(self.plugin.handle_round_end)(self.plugin, {"TEAM_WON": "BLUE"})
+        inspect.unwrap(self.plugin.handle_round_end)(self.plugin, round_end_data(TEAM_WON="BLUE"))
 
         assert_player_was_put_on(red_player, any_(str), times=0)
         assert_player_was_put_on(blue_player, "blue")
@@ -677,7 +678,7 @@ class TestDuelArenaTests:
         self.queue_up_players(red_player, blue_player, spec_player)
         self.plugin.duelarena_game.initduel = True
 
-        inspect.unwrap(self.plugin.handle_round_end)(self.plugin, {"TEAM_WON": "BLUE"})
+        inspect.unwrap(self.plugin.handle_round_end)(self.plugin, round_end_data(TEAM_WON="BLUE"))
 
         assert_player_was_put_on(red_player, any_(str), times=0)
         assert_player_was_put_on(blue_player, "red")
@@ -692,7 +693,7 @@ class TestDuelArenaTests:
         self.queue_up_players(red_player, blue_player, spec_player)
         self.plugin.duelarena_game.initduel = True
 
-        inspect.unwrap(self.plugin.handle_round_end)(self.plugin, {"TEAM_WON": "BLUE"})
+        inspect.unwrap(self.plugin.handle_round_end)(self.plugin, round_end_data(TEAM_WON="BLUE"))
 
         assert_player_was_put_on(red_player, "red")
         assert_player_was_put_on(blue_player, any_(str), times=0)
@@ -707,7 +708,7 @@ class TestDuelArenaTests:
         self.queue_up_players(red_player, blue_player, spec_player)
         self.plugin.duelarena_game.initduel = True
 
-        inspect.unwrap(self.plugin.handle_round_end)(self.plugin, {"TEAM_WON": "BLUE"})
+        inspect.unwrap(self.plugin.handle_round_end)(self.plugin, round_end_data(TEAM_WON="BLUE"))
 
         assert_player_was_put_on(red_player, "red")
         assert_player_was_put_on(blue_player, "spectator")
@@ -723,7 +724,7 @@ class TestDuelArenaTests:
         self.queue_up_players(red_player, blue_player, spec_player)
         self.plugin.duelarena_game.initduel = True
 
-        inspect.unwrap(self.plugin.handle_round_end)(self.plugin, {"TEAM_WON": "BLUE"})
+        inspect.unwrap(self.plugin.handle_round_end)(self.plugin, round_end_data(TEAM_WON="BLUE"))
 
         assert_player_was_put_on(red_player, "red")
         assert_player_was_put_on(blue_player, "blue")
@@ -732,15 +733,15 @@ class TestDuelArenaTests:
     def test_handle_round_end_with_no_duelarena_active(self, game_in_progress):
         self.deactivate_duelarena()
 
-        return_code = inspect.unwrap(self.plugin.handle_round_end)(self.plugin, {"TEAM_WON": "BLUE"})
+        return_code = inspect.unwrap(self.plugin.handle_round_end)(self.plugin, round_end_data(TEAM_WON="BLUE"))
 
-        assert_that(return_code, equal_to(None))
+        assert_that(return_code, none())
 
     @pytest.mark.parametrize("game_in_progress", ["game_type=ca"], indirect=True)
     def test_handle_round_end_with_a_draw(self, game_in_progress):
-        return_code = inspect.unwrap(self.plugin.handle_round_end)(self.plugin, {"TEAM_WON": "DRAW"})
+        return_code = inspect.unwrap(self.plugin.handle_round_end)(self.plugin, round_end_data(TEAM_WON="DRAW"))
 
-        assert_that(return_code, equal_to(None))
+        assert_that(return_code, none())
 
     @pytest.mark.parametrize("game_in_progress", ["game_type=ca,red_score=6,blue_score=3"], indirect=True)
     def test_handle_round_end_red_player_won_stores_red_score(self, game_in_progress):
@@ -752,7 +753,7 @@ class TestDuelArenaTests:
         self.queue_up_players(spec_player)
         self.setup_scores({red_player: 5, blue_player: 3, spec_player: 7})
 
-        inspect.unwrap(self.plugin.handle_round_end)(self.plugin, {"TEAM_WON": "RED"})
+        inspect.unwrap(self.plugin.handle_round_end)(self.plugin, round_end_data(TEAM_WON="RED"))
 
         self.assert_scores_are({red_player: 6, blue_player: 3, spec_player: 7})
 
@@ -770,7 +771,7 @@ class TestDuelArenaTests:
         self.queue_up_players(spec_player)
         self.setup_scores({red_player: 5, blue_player: 3, spec_player: 7})
 
-        inspect.unwrap(self.plugin.handle_round_end)(self.plugin, {"TEAM_WON": "BLUE"})
+        inspect.unwrap(self.plugin.handle_round_end)(self.plugin, round_end_data(TEAM_WON="BLUE"))
 
         self.assert_scores_are({red_player: 5, blue_player: 4, spec_player: 7})
 
@@ -784,9 +785,9 @@ class TestDuelArenaTests:
         self.queue_up_players(spec_player)
         self.setup_scores({red_player: 5, blue_player: 3, spec_player: 7})
 
-        inspect.unwrap(self.plugin.handle_round_end)(self.plugin, {"TEAM_WON": "RED"})
+        inspect.unwrap(self.plugin.handle_round_end)(self.plugin, round_end_data(TEAM_WON="RED"))
 
-        assert_that(self.plugin.duelarena_game.is_activated(), equal_to(True))
+        assert_that(self.plugin.duelarena_game.is_activated(), is_(True))
 
     @pytest.mark.parametrize("game_in_progress", ["game_type=ca"], indirect=True)
     def test_handle_round_end_red_player_won_puts_switching_queued_player_to_losing_team(self, game_in_progress):
@@ -798,7 +799,7 @@ class TestDuelArenaTests:
         self.queue_up_players(spec_player)
         self.setup_scores({red_player: 5, blue_player: 3, spec_player: 7})
 
-        inspect.unwrap(self.plugin.handle_round_end)(self.plugin, {"TEAM_WON": "RED"})
+        inspect.unwrap(self.plugin.handle_round_end)(self.plugin, round_end_data(TEAM_WON="RED"))
 
         assert_player_was_put_on(spec_player, "blue")
         assert_player_was_put_on(blue_player, "spectator")
@@ -818,7 +819,7 @@ class TestDuelArenaTests:
         self.queue_up_players(spec_player)
         self.setup_scores({red_player: 5, blue_player: 3, spec_player: 7})
 
-        inspect.unwrap(self.plugin.handle_round_end)(self.plugin, {"TEAM_WON": "RED"})
+        inspect.unwrap(self.plugin.handle_round_end)(self.plugin, round_end_data(TEAM_WON="RED"))
 
         game_in_progress.assert_addteamscore(team="blue", score=4)
 
@@ -830,7 +831,7 @@ class TestDuelArenaTests:
         self.setup_duelarena_players(red_player, blue_player)
         self.setup_scores({red_player: 5, blue_player: 3})
 
-        inspect.unwrap(self.plugin.handle_round_end)(self.plugin, {"TEAM_WON": "RED"})
+        inspect.unwrap(self.plugin.handle_round_end)(self.plugin, round_end_data(TEAM_WON="RED"))
 
         self.assert_duelarena_has_been_deactivated()
 
@@ -843,7 +844,7 @@ class TestDuelArenaTests:
         self.queue_up_players(fake_player(42, "no longer connected Player"))
         self.setup_scores({red_player: 5, blue_player: 3})
 
-        inspect.unwrap(self.plugin.handle_round_end)(self.plugin, {"TEAM_WON": "RED"})
+        inspect.unwrap(self.plugin.handle_round_end)(self.plugin, round_end_data(TEAM_WON="RED"))
 
         self.assert_duelarena_has_been_deactivated()
 
@@ -1113,13 +1114,13 @@ class TestDuelArenaGame:
     def test_should_emergency_replace_with_no_game(self):
         return_code = self.duelarena_game.should_emergency_replace_player(123)
 
-        assert_that(return_code, equal_to(False))
+        assert_that(return_code, is_(False))
 
     @pytest.mark.usefixtures("game_in_warmup")
     def test_should_emergency_replace_with_game_in_warmup(self):
         return_code = self.duelarena_game.should_emergency_replace_player(123)
 
-        assert_that(return_code, equal_to(False))
+        assert_that(return_code, is_(False))
 
     @pytest.mark.parametrize("game_in_progress", ["game_type=ca"], indirect=True)
     def test_should_emergency_replace_with_duelarena_deactivated(self, game_in_progress):
@@ -1127,7 +1128,7 @@ class TestDuelArenaGame:
 
         return_code = self.duelarena_game.should_emergency_replace_player(123)
 
-        assert_that(return_code, equal_to(False))
+        assert_that(return_code, is_(False))
 
     @pytest.mark.parametrize("game_in_progress", ["game_type=ca"], indirect=True)
     def test_should_emergency_replace_with_player_not_in_duelarena(self, game_in_progress):
@@ -1135,7 +1136,7 @@ class TestDuelArenaGame:
 
         return_code = self.duelarena_game.should_emergency_replace_player(123)
 
-        assert_that(return_code, equal_to(False))
+        assert_that(return_code, is_(False))
 
     @pytest.mark.parametrize("game_in_progress", ["game_type=ca"], indirect=True)
     def test_should_emergency_replace_with_player_already_disconnected(self, game_in_progress):
@@ -1145,7 +1146,7 @@ class TestDuelArenaGame:
 
         return_code = self.duelarena_game.should_emergency_replace_player(player_sid)
 
-        assert_that(return_code, equal_to(False))
+        assert_that(return_code, is_(False))
 
     @pytest.mark.parametrize("game_in_progress", ["game_type=ca"], indirect=True)
     def test_should_emergency_replace_with_player_in_spec(self, game_in_progress):
@@ -1163,7 +1164,7 @@ class TestDuelArenaGame:
 
         return_code = self.duelarena_game.should_emergency_replace_player(player_sid)
 
-        assert_that(return_code, equal_to(False))
+        assert_that(return_code, is_(False))
 
     @pytest.mark.parametrize("game_in_progress", ["game_type=ca"], indirect=True)
     def test_should_emergency_replace_with_player_in_red(self, game_in_progress):
@@ -1181,7 +1182,7 @@ class TestDuelArenaGame:
 
         return_code = self.duelarena_game.should_emergency_replace_player(player_sid)
 
-        assert_that(return_code, equal_to(True))
+        assert_that(return_code, is_(True))
 
     @pytest.mark.parametrize("game_in_progress", ["game_type=ca"], indirect=True)
     def test_should_emergency_replace_with_player_in_blue(self, game_in_progress):
@@ -1199,7 +1200,7 @@ class TestDuelArenaGame:
 
         return_code = self.duelarena_game.should_emergency_replace_player(player_sid)
 
-        assert_that(return_code, equal_to(True))
+        assert_that(return_code, is_(True))
 
     @pytest.mark.parametrize("game_in_progress", ["game_type=ca"], indirect=True)
     def test_next_player_sid_gives_top_of_queue(self, game_in_progress):
@@ -1215,7 +1216,7 @@ class TestDuelArenaGame:
 
         next_sid = self.duelarena_game.next_player_sid()
 
-        assert_that(next_sid, equal_to(None))
+        assert_that(next_sid, none())
 
     @pytest.mark.parametrize("game_in_progress", ["game_type=ca"], indirect=True)
     def test_is_player_for_steam_id_in_playerset(self, game_in_progress):
@@ -1223,7 +1224,7 @@ class TestDuelArenaGame:
 
         return_code = self.duelarena_game.is_player(42)
 
-        assert_that(return_code, equal_to(True))
+        assert_that(return_code, is_(True))
 
     @pytest.mark.parametrize("game_in_progress", ["game_type=ca"], indirect=True)
     def test_is_player_for_steam_id_not_in_playerset(self, game_in_progress):
@@ -1231,7 +1232,7 @@ class TestDuelArenaGame:
 
         return_code = self.duelarena_game.is_player(42)
 
-        assert_that(return_code, equal_to(False))
+        assert_that(return_code, is_(False))
 
     @pytest.mark.parametrize("game_in_progress", ["game_type=ca"], indirect=True)
     def test_activate_when_duelarena_already_activated(self, game_in_progress):
@@ -1239,7 +1240,7 @@ class TestDuelArenaGame:
 
         self.duelarena_game.activate()
 
-        assert_that(self.duelarena_game.is_activated(), equal_to(True))
+        assert_that(self.duelarena_game.is_activated(), is_(True))
 
     @pytest.mark.parametrize("game_in_progress", ["game_type=ca"], indirect=True)
     def test_activate_activates_duelmode(self, game_in_progress):
@@ -1247,7 +1248,7 @@ class TestDuelArenaGame:
 
         self.duelarena_game.activate()
 
-        assert_that(self.duelarena_game.is_activated(), equal_to(True))
+        assert_that(self.duelarena_game.is_activated(), is_(True))
 
     @pytest.mark.parametrize("game_in_progress", ["game_type=ca"], indirect=True)
     def test_activate_reset_print_reset_scores(self, game_in_progress):
@@ -1256,7 +1257,7 @@ class TestDuelArenaGame:
 
         self.duelarena_game.activate()
 
-        assert_that(self.duelarena_game.print_reset_scores, equal_to(False))
+        assert_that(self.duelarena_game.print_reset_scores, is_(False))
 
     @pytest.mark.parametrize("game_in_progress", ["game_type=ca"], indirect=True)
     def test_activate_announces_activation(self, game_in_progress):
@@ -1273,7 +1274,7 @@ class TestDuelArenaGame:
 
         self.duelarena_game.activate()
 
-        assert_that(self.duelarena_game.initduel, equal_to(True))
+        assert_that(self.duelarena_game.initduel, is_(True))
 
     @pytest.mark.parametrize("game_in_progress", ["game_type=ca"], indirect=True)
     def test_activate_leaves_existing_scores_untouched(self, game_in_progress):
@@ -1282,7 +1283,7 @@ class TestDuelArenaGame:
 
         self.duelarena_game.activate()
 
-        assert_that(self.duelarena_game.initduel, equal_to(False))
+        assert_that(self.duelarena_game.initduel, is_(False))
 
     @pytest.mark.usefixtures("no_minqlx_game")
     def test_activate_with_no_game_running_does_not_init_duelmode(self):
@@ -1290,7 +1291,7 @@ class TestDuelArenaGame:
 
         self.duelarena_game.activate()
 
-        assert_that(self.duelarena_game.initduel, equal_to(False))
+        assert_that(self.duelarena_game.initduel, is_(False))
 
     @pytest.mark.usefixtures("no_minqlx_game")
     def test_announce_activation_with_no_game(self):
@@ -1312,7 +1313,7 @@ class TestDuelArenaGame:
 
         return_code = self.duelarena_game.should_be_activated()
 
-        assert_that(return_code, equal_to(False))
+        assert_that(return_code, is_(False))
 
     @pytest.mark.parametrize("game_in_progress", ["game_type=ca"], indirect=True)
     def test_should_not_be_activated_with_too_many_players(self, game_in_progress):
@@ -1320,7 +1321,7 @@ class TestDuelArenaGame:
 
         return_code = self.duelarena_game.should_be_activated()
 
-        assert_that(return_code, equal_to(False))
+        assert_that(return_code, is_(False))
 
     @pytest.mark.usefixtures("no_minqlx_game")
     def test_should_be_activated_with_no_game_running(self):
@@ -1328,7 +1329,7 @@ class TestDuelArenaGame:
 
         return_code = self.duelarena_game.should_be_activated()
 
-        assert_that(return_code, equal_to(True))
+        assert_that(return_code, is_(True))
 
     @pytest.mark.usefixtures("game_in_warmup")
     def test_should_be_activated_with_game_in_warmup(self):
@@ -1336,7 +1337,7 @@ class TestDuelArenaGame:
 
         return_code = self.duelarena_game.should_be_activated()
 
-        assert_that(return_code, equal_to(True))
+        assert_that(return_code, is_(True))
 
     @pytest.mark.parametrize("game_in_progress", ["game_type=ca,red_score=6,blue_score=6"], indirect=True)
     def test_should_not_be_activated_when_game_progressed_too_far_already(self, game_in_progress):
@@ -1344,7 +1345,7 @@ class TestDuelArenaGame:
 
         return_code = self.duelarena_game.should_be_activated()
 
-        assert_that(return_code, equal_to(False))
+        assert_that(return_code, is_(False))
 
     @pytest.mark.parametrize("game_in_progress", ["game_type=ca,red_score=5,blue_score=5"], indirect=True)
     def test_should_be_activated_when_game_did_not_progress_far_enough(self, game_in_progress):
@@ -1352,7 +1353,7 @@ class TestDuelArenaGame:
 
         return_code = self.duelarena_game.should_be_activated()
 
-        assert_that(return_code, equal_to(True))
+        assert_that(return_code, is_(True))
 
     @pytest.mark.parametrize("game_in_progress", ["game_type=ca"], indirect=True)
     def test_deactivate_when_already_deactivated(self, game_in_progress):
@@ -1360,7 +1361,7 @@ class TestDuelArenaGame:
 
         self.duelarena_game.deactivate()
 
-        assert_that(self.duelarena_game.is_activated(), equal_to(False))
+        assert_that(self.duelarena_game.is_activated(), is_(False))
 
     @pytest.mark.parametrize("game_in_progress", ["game_type=ca"], indirect=True)
     def test_deactivate_deactivates_and_resets_duelarena(self, game_in_progress):
@@ -1368,10 +1369,10 @@ class TestDuelArenaGame:
 
         self.duelarena_game.deactivate()
 
-        assert_that(self.duelarena_game.is_activated(), equal_to(False))
-        assert_that(self.duelarena_game.is_pending_initialization(), equal_to(False))
-        assert_that(self.duelarena_game.player_red, equal_to(None))
-        assert_that(self.duelarena_game.player_blue, equal_to(None))
+        assert_that(self.duelarena_game.is_activated(), is_(False))
+        assert_that(self.duelarena_game.is_pending_initialization(), is_(False))
+        assert_that(self.duelarena_game.player_red, none())
+        assert_that(self.duelarena_game.player_blue, none())
         # noinspection PyTypeChecker
         assert_that(self.duelarena_game.player_spec, empty())
         assert_plugin_center_printed(matches("DuelArena deactivated.*"))
@@ -1384,7 +1385,7 @@ class TestDuelArenaGame:
 
         self.duelarena_game.deactivate()
 
-        assert_that(self.duelarena_game.print_reset_scores, equal_to(True))
+        assert_that(self.duelarena_game.print_reset_scores, is_(True))
 
     @pytest.mark.usefixtures("no_minqlx_game")
     def test_deactivate_resets_scores_with_no_game_running(self):
@@ -1393,8 +1394,8 @@ class TestDuelArenaGame:
 
         self.duelarena_game.deactivate()
 
-        assert_that(self.duelarena_game.print_reset_scores, equal_to(False))
-        assert_that(self.duelarena_game.scores, equal_to({}))
+        assert_that(self.duelarena_game.print_reset_scores, is_(False))
+        assert_that(self.duelarena_game.scores, empty())
 
     @pytest.mark.usefixtures("game_in_warmup")
     def test_deactivate_resets_scores_with_game_in_warmup(self):
@@ -1403,8 +1404,8 @@ class TestDuelArenaGame:
 
         self.duelarena_game.deactivate()
 
-        assert_that(self.duelarena_game.print_reset_scores, equal_to(False))
-        assert_that(self.duelarena_game.scores, equal_to({}))
+        assert_that(self.duelarena_game.print_reset_scores, is_(False))
+        assert_that(self.duelarena_game.scores, empty())
 
     @pytest.mark.parametrize("game_in_progress", ["game_type=ca"], indirect=True)
     def test_deactivate_leaves_scores_with_duelarena_pending_init(self, game_in_progress):
@@ -1414,7 +1415,7 @@ class TestDuelArenaGame:
 
         self.duelarena_game.deactivate()
 
-        assert_that(self.duelarena_game.print_reset_scores, equal_to(False))
+        assert_that(self.duelarena_game.print_reset_scores, is_(False))
         assert_that(self.duelarena_game.scores, equal_to({123: 3, 456: 2, 789: 1}))
 
     @pytest.mark.parametrize("game_in_progress", ["game_type=ca"], indirect=True)
@@ -1424,8 +1425,8 @@ class TestDuelArenaGame:
 
         self.duelarena_game.deactivate()
 
-        assert_that(self.duelarena_game.print_reset_scores, equal_to(False))
-        assert_that(self.duelarena_game.scores, equal_to({}))
+        assert_that(self.duelarena_game.print_reset_scores, is_(False))
+        assert_that(self.duelarena_game.scores, empty())
 
     @pytest.mark.usefixtures("no_minqlx_game")
     def test_announce_deactivation_with_no_game(self):
@@ -1447,7 +1448,7 @@ class TestDuelArenaGame:
 
         return_code = self.duelarena_game.should_be_aborted()
 
-        assert_that(return_code, equal_to(False))
+        assert_that(return_code, is_(False))
 
     @pytest.mark.usefixtures("no_minqlx_game")
     def test_should_not_be_aborted_when_no_game_running(self):
@@ -1455,7 +1456,7 @@ class TestDuelArenaGame:
 
         return_code = self.duelarena_game.should_be_aborted()
 
-        assert_that(return_code, equal_to(True))
+        assert_that(return_code, is_(True))
 
     @pytest.mark.usefixtures("game_in_warmup")
     def test_should_not_be_aborted_when_game_in_warmup(self):
@@ -1463,7 +1464,7 @@ class TestDuelArenaGame:
 
         return_code = self.duelarena_game.should_be_aborted()
 
-        assert_that(return_code, equal_to(True))
+        assert_that(return_code, is_(True))
 
     @pytest.mark.parametrize("game_in_progress", ["game_type=ca"], indirect=True)
     def test_should_not_be_aborted_with_right_amount_of_players(self, game_in_progress):
@@ -1472,7 +1473,7 @@ class TestDuelArenaGame:
 
         return_code = self.duelarena_game.should_be_aborted()
 
-        assert_that(return_code, equal_to(False))
+        assert_that(return_code, is_(False))
 
     @pytest.mark.parametrize("game_in_progress", ["game_type=ca"], indirect=True)
     def test_should_be_aborted_with_too_few_players(self, game_in_progress):
@@ -1481,7 +1482,7 @@ class TestDuelArenaGame:
 
         return_code = self.duelarena_game.should_be_aborted()
 
-        assert_that(return_code, equal_to(True))
+        assert_that(return_code, is_(True))
 
     @pytest.mark.parametrize("game_in_progress", ["game_type=ca"], indirect=True)
     def test_should_be_aborted_with_too_many_players(self, game_in_progress):
@@ -1490,7 +1491,7 @@ class TestDuelArenaGame:
 
         return_code = self.duelarena_game.should_be_aborted()
 
-        assert_that(return_code, equal_to(True))
+        assert_that(return_code, is_(True))
 
     @pytest.mark.parametrize("game_in_progress", ["game_type=ca"], indirect=True)
     def test_should_be_aborted_with_too_few_rounds_played(self, game_in_progress):
@@ -1500,7 +1501,7 @@ class TestDuelArenaGame:
 
         return_code = self.duelarena_game.should_be_aborted()
 
-        assert_that(return_code, equal_to(True))
+        assert_that(return_code, is_(True))
 
     @pytest.mark.parametrize("game_in_progress", ["game_type=ca"], indirect=True)
     def test_should_not_be_aborted_with_too_many_rounds_played(self, game_in_progress):
@@ -1510,7 +1511,7 @@ class TestDuelArenaGame:
 
         return_code = self.duelarena_game.should_be_aborted()
 
-        assert_that(return_code, equal_to(False))
+        assert_that(return_code, is_(False))
 
     @pytest.mark.parametrize("game_in_progress", ["game_type=ca"], indirect=True)
     def test_reset_resets_duelarena(self, game_in_progress):
@@ -1521,10 +1522,10 @@ class TestDuelArenaGame:
 
         self.duelarena_game.reset()
 
-        assert_that(self.duelarena_game.duelmode, equal_to(False))
-        assert_that(self.duelarena_game.initduel, equal_to(False))
-        assert_that(self.duelarena_game.playerset, equal_to([]))
-        assert_that(self.duelarena_game.queue, equal_to([]))
+        assert_that(self.duelarena_game.duelmode, is_(False))
+        assert_that(self.duelarena_game.initduel, is_(False))
+        assert_that(self.duelarena_game.playerset, empty())
+        assert_that(self.duelarena_game.queue, empty())
 
     @pytest.mark.parametrize("game_in_progress", ["game_type=ca,red_score=6,blue_score=1"], indirect=True)
     def test_put_active_players_on_the_right_teams_both_on_right_team(self, game_in_progress):

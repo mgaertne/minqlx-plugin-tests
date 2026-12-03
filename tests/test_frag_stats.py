@@ -1,6 +1,6 @@
 import pytest
 import redis
-from hamcrest import assert_that, equal_to
+from hamcrest import assert_that, empty, equal_to
 from minqlx_plugin_test import (
     assert_player_was_told,
     connected_players,
@@ -45,10 +45,10 @@ class TestFragStats:
 
         self.plugin.handle_game_countdown()
 
-        assert_that(self.plugin.frag_log, equal_to([]))
+        assert_that(self.plugin.frag_log, empty())
 
-    @pytest.mark.usefixtures("game_in_progress")
-    def test_handle_death_records_frag_log_entry(self, fragstats_db):
+    @pytest.mark.usefixtures("game_in_progress", "fragstats_db")
+    def test_handle_death_records_frag_log_entry(self):
         victim = fake_player(123, "Fragged Player", team="red")
         killer = fake_player(456, "Fragging Player", team="blue")
 
@@ -127,7 +127,7 @@ class TestFragStats:
         # noinspection PyTypeChecker
         self.plugin.handle_death(victim, victim, death_data(MOD="ROCKET"))
 
-        assert_that(self.plugin.frag_log, equal_to([]))
+        assert_that(self.plugin.frag_log, empty())
 
     @pytest.mark.usefixtures("game_in_warmup")
     def test_handle_death_in_warmup_does_not_record_frag_log_entry(self):
@@ -139,7 +139,7 @@ class TestFragStats:
         # noinspection PyTypeChecker
         self.plugin.handle_death(victim, killer, death_data(MOD="ROCKET"))
 
-        assert_that(self.plugin.frag_log, equal_to([]))
+        assert_that(self.plugin.frag_log, empty())
 
     @pytest.mark.usefixtures("game_in_progress")
     @pytest.mark.parametrize(
@@ -175,7 +175,7 @@ class TestFragStats:
         # noinspection PyTypeChecker
         self.plugin.handle_death(victim, victim, death_data(MOD="SWITCHTEAM"))
 
-        assert_that(self.plugin.frag_log, equal_to([]))
+        assert_that(self.plugin.frag_log, empty())
 
     @pytest.mark.usefixtures("game_in_progress")
     def test_cmd_mapsoulz_with_no_frags(self, mock_channel):

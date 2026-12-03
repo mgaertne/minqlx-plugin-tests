@@ -1,7 +1,7 @@
 import inspect
 
 import pytest
-from minqlx_plugin_test import setup_cvars, table_rows
+from minqlx_plugin_test import round_end_data, setup_cvars, table_rows
 from mockito import any_, mock, patch_dict, verify
 from pytest_bdd import given, parsers, scenarios, then
 from pytest_bdd import when as when_step
@@ -60,7 +60,7 @@ def _new_round_starts(plugin):
 @given(parsers.parse('the "{team}" team won {rounds:d} rounds'))
 def _team_won_rounds(plugin, team, rounds):
     for _ in range(rounds):
-        inspect.unwrap(plugin.handle_round_end)(plugin, {"TEAM_WON": team.upper(), "ROUND": 1})
+        inspect.unwrap(plugin.handle_round_end)(plugin, round_end_data(TEAM_WON=team.upper(), ROUND=1))
 
 
 @when_step(

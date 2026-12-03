@@ -1,5 +1,5 @@
 import pytest
-from hamcrest import assert_that, equal_to, none
+from hamcrest import assert_that, empty, equal_to, none
 from minqlx_plugin_test import (
     connected_players,
     fake_player,
@@ -77,7 +77,7 @@ def test_command_returns_usage_for_unparsable_integers(plugin, words):
     result = handler_of(plugin, "add")(fake_player(1, "A"), ["!add", *words], mocked_channel())
 
     assert_that(result, equal_to(minqlx.RET_USAGE))
-    assert_that(plugin.calls, equal_to([]))
+    assert_that(plugin.calls, empty())
 
 
 @pytest.mark.parametrize(("word", "expected"), [("1.5", 1.5), (".5", 0.5), ("-2e2", -200.0), ("+3", 3.0)])
@@ -113,38 +113,43 @@ def test_usage_is_built_from_parameter_names(plugin):
     assert_that(usages, equal_to({"add": "<amount> [name]", "ratio": "<value>", "kickit": "<target>", "ingame": ""}))
 
 
-def test_game_command_runs_in_the_required_state(plugin, game_in_progress):
+@pytest.mark.usefixtures("game_in_progress")
+def test_game_command_runs_in_the_required_state(plugin):
     handler_of(plugin, "ingame")(fake_player(1, "A"), ["!ingame"], mocked_channel())
 
     assert_that(plugin.calls, equal_to(["ingame"]))
 
 
-def test_game_command_replies_the_message_in_the_wrong_state(plugin, game_in_warmup):
+@pytest.mark.usefixtures("game_in_warmup")
+def test_game_command_replies_the_message_in_the_wrong_state(plugin):
     channel = mocked_channel()
 
     result = handler_of(plugin, "ingame")(fake_player(1, "A"), ["!ingame"], channel)
 
     assert_that(result, none())
-    assert_that(plugin.calls, equal_to([]))
+    assert_that(plugin.calls, empty())
     verify(channel).reply("not now")
 
 
-def test_game_command_stays_silent_without_a_game(plugin, no_minqlx_game):
+@pytest.mark.usefixtures("no_minqlx_game")
+def test_game_command_stays_silent_without_a_game(plugin):
     channel = mocked_channel()
 
     handler_of(plugin, "ingame")(fake_player(1, "A"), ["!ingame"], channel)
 
-    assert_that(plugin.calls, equal_to([]))
+    assert_that(plugin.calls, empty())
 
 
-def test_game_hook_returns_none_instead_of_stopping_in_the_wrong_state(plugin, game_in_progress):
+@pytest.mark.usefixtures("game_in_progress")
+def test_game_hook_returns_none_instead_of_stopping_in_the_wrong_state(plugin):
     _, handler, _ = plugin.hooks[0]
 
     assert_that(handler({}), none())
-    assert_that(plugin.calls, equal_to([]))
+    assert_that(plugin.calls, empty())
 
 
-def test_game_hook_runs_in_one_of_its_states(plugin, game_in_countdown):
+@pytest.mark.usefixtures("game_in_countdown")
+def test_game_hook_runs_in_one_of_its_states(plugin):
     _, handler, _ = plugin.hooks[0]
 
     assert_that(handler({}), equal_to(minqlx.RET_STOP))
@@ -183,21 +188,24 @@ class GuardedPlugin(shinqlx.Plugin):
         self.calls.append(amount)
 
 
-def test_game_guards_methods_without_registration(game_in_warmup):
+@pytest.mark.usefixtures("game_in_warmup")
+def test_game_guards_methods_without_registration():
     guarded = GuardedPlugin()
 
     assert_that(guarded.on_event(fake_player(1, "A"), "text"), none())
     assert_that(GuardedPlugin.on_event(guarded, fake_player(1, "A"), "text"), none())
-    assert_that(guarded.calls, equal_to([]))
+    assert_that(guarded.calls, empty())
 
 
-def test_game_lets_directly_called_methods_run_in_the_right_state(game_in_progress):
+@pytest.mark.usefixtures("game_in_progress")
+def test_game_lets_directly_called_methods_run_in_the_right_state():
     guarded = GuardedPlugin()
 
     assert_that(guarded.on_event(fake_player(1, "A"), "text"), equal_to("ran"))
 
 
-def test_game_replies_only_when_called_like_a_command(game_in_warmup):
+@pytest.mark.usefixtures("game_in_warmup")
+def test_game_replies_only_when_called_like_a_command():
     guarded = GuardedPlugin()
     channel = mocked_channel()
 
@@ -208,7 +216,8 @@ def test_game_replies_only_when_called_like_a_command(game_in_warmup):
     verify(channel).reply("not now")
 
 
-def test_game_guard_wins_over_argument_parsing(game_in_warmup):
+@pytest.mark.usefixtures("game_in_warmup")
+def test_game_guard_wins_over_argument_parsing():
     guarded = GuardedPlugin()
     register_decorated_handlers(guarded)
     channel = mocked_channel()

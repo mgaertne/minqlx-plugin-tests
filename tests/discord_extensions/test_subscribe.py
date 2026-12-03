@@ -9,10 +9,12 @@ from hamcrest import (
     assert_that,
     contains_inanyorder,
     contains_string,
+    empty,
     equal_to,
     has_entries,
     has_item,
     instance_of,
+    none,
 )
 from minqlx_plugin_test import connected_players, fake_player, negated, setup_cvars
 
@@ -387,7 +389,7 @@ class TestSubscribe:
 
         subscribed_players = await extension.subscribe_player_autocomplete(interaction, "matchedplayer")
 
-        assert_that(subscribed_players, equal_to([]))
+        assert_that(subscribed_players, empty())
 
     @pytest.mark.asyncio
     async def test_subscribe_player_autocomplete_with_matching_subscribed_players(
@@ -712,7 +714,7 @@ class TestSubscribe:
 
         unsubscribed_players = await extension.unsubscribe_player_autocomplete(interaction, "matchedplayer")
 
-        assert_that(unsubscribed_players, equal_to([]))
+        assert_that(unsubscribed_players, empty())
 
     @pytest.mark.asyncio
     async def test_unsubscribe_player_autocomplete_with_matching_subscribed_players(
@@ -967,7 +969,7 @@ class TestSubscribe:
 
         activities = extension.find_relevant_activity(member)
 
-        assert_that(activities, equal_to(None))
+        assert_that(activities, none())
 
     def test_find_relevant_activitiy_with_irrelevant_activity(self, presences_aware_bot, mocked_db):
         member = mock(spec=Member)
@@ -980,7 +982,7 @@ class TestSubscribe:
 
         activities = extension.find_relevant_activity(member)
 
-        assert_that(activities, equal_to(None))
+        assert_that(activities, none())
 
     def test_find_relevant_activitiy_finds_quakelive_activity(self, presences_aware_bot, mocked_db):
         member = mock(spec=Member)

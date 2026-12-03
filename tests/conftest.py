@@ -3,6 +3,7 @@ from typing import Any, Union
 
 import pytest
 from _pytest.fixtures import FixtureRequest
+from minqlx_plugin_test import fake_runtime
 
 # noinspection PyProtectedMember
 from mockito import any_, mock, patch, patch_attr, patch_dict, spy2, unstub, verify, when, when2
@@ -42,6 +43,7 @@ def _plugin():
     yield
 
     unstub()
+    fake_runtime.reset_registrations()
 
 
 @pytest.fixture(name="cvars")

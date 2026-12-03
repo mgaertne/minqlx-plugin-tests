@@ -4,7 +4,7 @@ import pytest
 
 # noinspection PyPackageRequirements
 from discord import TextChannel
-from hamcrest import assert_that, equal_to, matches_regexp
+from hamcrest import assert_that, equal_to, is_, matches_regexp
 from minqlx_plugin_test import connected_players, fake_player, resolving, setup_cvars
 
 # noinspection PyProtectedMember
@@ -142,7 +142,7 @@ class TestTopicUpdater:
         extension = TopicUpdater(bot)
         patch_attr(extension, "bot", None)
 
-        assert_that(extension.is_discord_logged_in(), equal_to(False))
+        assert_that(extension.is_discord_logged_in(), is_(False))
 
     @pytest.mark.asyncio
     async def test_update_topics_on_relay_and_triggered_channels_discord_not_logged_in(self, bot, relay_channel):

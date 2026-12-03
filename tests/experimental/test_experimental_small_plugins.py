@@ -1,3 +1,4 @@
+import inspect
 import time
 
 import pytest
@@ -111,7 +112,7 @@ def test_cmdlist_formats_commands_by_permission_and_splits_long_output(commands)
         ]
     )
 
-    plugin.thread_reply(player)
+    inspect.unwrap(plugin.thread_reply)(plugin, player)
 
     assert_that(
         told_lines(player),
@@ -131,7 +132,7 @@ def test_cmdlist_formats_scalar_usage_and_aliases_without_usage(commands):
     player = fake_player(123, "Player")
     commands.extend([a_command("players", "[TEAM]", 3), a_command(("ready", "r"), None, 3)])
 
-    plugin.thread_reply(player)
+    inspect.unwrap(plugin.thread_reply)(plugin, player)
 
     assert_that(
         told_lines(player),

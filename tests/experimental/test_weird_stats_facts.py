@@ -44,7 +44,7 @@ def test_weapon_stats_properties_and_filtering():
     assert_that(weapon.accuracy, equal_to(50))
     assert_that(weapon.shortname, equal_to("rg"))
     assert_that(filter_stats_for_max_value([1, 2, 2], lambda value: value), equal_to([2, 2]))
-    assert_that(filter_stats_for_max_value([], lambda value: value), equal_to([]))
+    assert_that(filter_stats_for_max_value([], lambda value: value), empty())
 
 
 def test_player_stats_entry_sums_entries_and_combines_matching_rounds():

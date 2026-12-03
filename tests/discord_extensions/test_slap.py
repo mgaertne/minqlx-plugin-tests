@@ -4,7 +4,7 @@ import pytest
 
 # noinspection PyPackageRequirements
 from discord import InteractionMessage, Member
-from hamcrest import assert_that, equal_to
+from hamcrest import assert_that, empty, equal_to
 from minqlx_plugin_test import resolving, setup_cvars
 
 # noinspection PyProtectedMember
@@ -26,7 +26,7 @@ class TestSlap:
         )
 
     def test_int_set_handles_missing_empty_and_duplicate_values(self):
-        assert_that(slap.int_set(None), equal_to(set()))
+        assert_that(slap.int_set(None), empty())
         assert_that(slap.int_set(["", "123", "123", "456"]), equal_to({123, 456}))
 
     @pytest.mark.asyncio

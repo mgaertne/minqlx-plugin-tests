@@ -1,4 +1,4 @@
-from hamcrest import assert_that, equal_to
+from hamcrest import assert_that, empty, equal_to
 from minqlx_plugin_test import (
     editable_game,
     fake_runtime,
@@ -140,7 +140,7 @@ def _is_not_put_on_team(players, name):
 
 @then("the spec rotation is empty")
 def _rotation_is_empty(plugin):
-    assert_that(plugin.spec_rotation, equal_to([]))
+    assert_that(plugin.spec_rotation, empty())
 
 
 @then(parsers.parse("the spec rotation holds {names}"))
