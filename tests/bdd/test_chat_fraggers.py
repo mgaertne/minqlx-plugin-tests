@@ -1,7 +1,6 @@
-from types import SimpleNamespace
-
+from hamcrest import assert_that, equal_to
 from minqlx_plugin_test import kill_data, setup_cvars
-from mockito import any_, forget_invocations, verify
+from mockito import any_, forget_invocations, mock, verify
 from pytest_bdd import given, parsers, scenarios, then
 from pytest_bdd import when as when_step
 
@@ -34,7 +33,7 @@ def _stand_on_team(player, team, chatting):
     player.health = 100
     player.armor = 50
     player.is_alive = True
-    player.state = SimpleNamespace(is_chatting=chatting)
+    player.state = mock({"is_chatting": chatting})
 
 
 @given(parsers.parse('{name:w} is on the "{team}" team'))
@@ -88,7 +87,7 @@ def _dies_alone(plugin, players, victim):
 @then(parsers.parse("{name:w} is punished"))
 def _is_punished(players, name):
     player = players[name]
-    assert (player.health, player.armor) == (1, 0)
+    assert_that((player.health, player.armor), equal_to((1, 0)))
     verify(player).weapons(**dict.fromkeys(WEAPONS, False))
     verify(player).weapon(MELEE_WEAPON)
 
@@ -96,5 +95,5 @@ def _is_punished(players, name):
 @then(parsers.parse("{name:w} is not punished"))
 def _is_not_punished(players, name):
     player = players[name]
-    assert (player.health, player.armor) == (100, 50)
+    assert_that((player.health, player.armor), equal_to((100, 50)))
     verify(player, times=0).weapon(any_)

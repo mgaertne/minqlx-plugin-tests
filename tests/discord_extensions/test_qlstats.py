@@ -1,8 +1,7 @@
-from unittest.mock import AsyncMock, Mock
-
 import pytest
 from hamcrest import assert_that, equal_to
-from minqlx_plugin_test import setup_cvars
+from minqlx_plugin_test import resolving, setup_cvars
+from mockito import captor, mock, verify, when
 
 from discord_extensions import qlstats
 
@@ -14,30 +13,21 @@ class TestQLStats:
 
         await qlstats._qlstats(interaction)
 
-        interaction.response.send_message.assert_awaited_once()
-        assert_that(
-            interaction.response.send_message.await_args.kwargs["ephemeral"],
-            equal_to(True),
-        )
-        embed_kwarg = interaction.response.send_message.await_args.kwargs["embed"]
-        assert_that(embed_kwarg.title, equal_to("QL stats page"))
-        assert_that(embed_kwarg.url, equal_to("https://qlstats.net/asdf"))
-        assert_that(
-            interaction.response.send_message.await_args.kwargs["ephemeral"],
-            equal_to(True),
-        )
+        embed = captor()
+        verify(interaction.response, times=1).send_message(embed=embed, ephemeral=True)
+        assert_that(embed.value.title, equal_to("QL stats page"))
+        assert_that(embed.value.url, equal_to("https://qlstats.net/asdf"))
 
     @pytest.mark.asyncio
     async def test_bot_setup_called(self, bot):
         await qlstats.setup(bot)
 
-        bot.tree.add_command.assert_called_once_with(qlstats.qlstats)
+        verify(bot.tree, times=1).add_command(qlstats.qlstats)
 
     @pytest.mark.asyncio
-    async def test_context_menu_calls_qlstats(self, interaction, monkeypatch):
-        send_qlstats = AsyncMock()
-        monkeypatch.setattr(qlstats, "_qlstats", send_qlstats)
+    async def test_context_menu_calls_qlstats(self, interaction):
+        when(qlstats)._qlstats(...).thenAnswer(resolving())
 
-        await qlstats.qlstats.callback(interaction, Mock())
+        await qlstats.qlstats.callback(interaction, mock())
 
-        send_qlstats.assert_awaited_once_with(interaction)
+        verify(qlstats, times=1)._qlstats(interaction)

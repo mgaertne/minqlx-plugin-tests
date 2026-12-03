@@ -1,10 +1,10 @@
 import functools
 from typing import Any, Union
 
-from mockito import mock, verify, when2
+from mockito import any_, mock, verify, when2
 
 # noinspection PyProtectedMember
-from mockito.matchers import Matcher, any_
+from mockito.matchers import Matcher
 
 from minqlx import Player, Plugin
 

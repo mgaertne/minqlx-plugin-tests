@@ -2,8 +2,9 @@ import threading
 import time
 
 import pytest
-from minqlx_plugin_test import connected_players, setup_cvars
-from mockito import mock
+from hamcrest import assert_that, empty, equal_to, is_
+from minqlx_plugin_test import connected_players, negated, setup_cvars
+from mockito import mock, patch_attr
 from pytest_bdd import given, parsers, scenarios, then
 from pytest_bdd import when as when_step
 
@@ -32,7 +33,7 @@ class RecordedCountdown:
 
 
 @pytest.fixture(name="countdowns")
-def _countdowns(monkeypatch):
+def _countdowns():
     countdowns = []
 
     def record(duration, *, timed_actions):
@@ -40,8 +41,8 @@ def _countdowns(monkeypatch):
         countdowns.append(countdown)
         return countdown
 
-    monkeypatch.setattr(autoready_module, "CountdownThread", record)
-    monkeypatch.setattr(time, "sleep", lambda _seconds: None)
+    patch_attr(autoready_module, "CountdownThread", record)
+    patch_attr(time, "sleep", lambda _seconds: None)
     return countdowns
 
 
@@ -111,24 +112,24 @@ def _match_is_about_to_start(plugin):
 @then(parsers.parse("a countdown of {seconds:d} seconds is running"))
 def _countdown_is_running(countdowns, seconds):
     running = [countdown for countdown in countdowns if countdown.is_alive()]
-    assert [countdown.duration for countdown in running] == [seconds]
+    assert_that([countdown.duration for countdown in running], equal_to([seconds]))
 
 
 @then("no countdown is running")
 def _no_countdown_is_running(countdowns):
-    assert not [countdown for countdown in countdowns if countdown.is_alive()]
+    assert_that([countdown for countdown in countdowns if countdown.is_alive()], empty())
 
 
 @then("the countdown is started only once")
 def _countdown_started_once(countdowns):
-    assert len(countdowns) == 1
+    assert_that(len(countdowns), equal_to(1))
 
 
 @then("the command is passed on")
 def _command_is_passed_on(command_result):
-    assert command_result is not False
+    assert_that(command_result, negated(is_(False)))
 
 
 @then("the command is blocked")
 def _command_is_blocked(command_result):
-    assert command_result is False
+    assert_that(command_result, is_(False))

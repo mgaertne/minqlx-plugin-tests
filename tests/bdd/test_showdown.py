@@ -1,8 +1,8 @@
 import datetime
 import threading
-from types import SimpleNamespace
 
 import pytest
+from hamcrest import assert_that, equal_to, none
 from minqlx_plugin_test import (
     assert_plugin_played_sound,
     connected_players,
@@ -14,8 +14,7 @@ from minqlx_plugin_test import (
     table_rows,
     use_database,
 )
-from mockito import any_, spy2, verify, when, when2
-from mockito.matchers import matches
+from mockito import any_, matches, mock, patch_attr, spy2, verify, when, when2
 from pytest_bdd import given, parsers, scenarios, then
 from pytest_bdd import when as when_step
 
@@ -74,21 +73,19 @@ class Clock:
 
 
 @pytest.fixture(name="dice", autouse=True)
-def _dice(monkeypatch):
+def _dice():
     dice = Dice()
-    monkeypatch.setattr(showdown_module, "random", dice)
+    patch_attr(showdown_module, "random", dice)
     return dice
 
 
 @pytest.fixture(name="clock", autouse=True)
-def _clock(monkeypatch):
+def _clock():
     clock = Clock()
-    monkeypatch.setattr(showdown_module, "time", clock)
-    monkeypatch.setattr(
-        showdown_module,
-        "datetime",
-        SimpleNamespace(now=lambda: datetime.datetime.fromtimestamp(clock.now)),
-    )
+    patch_attr(showdown_module, "time", clock)
+    calendar = mock()
+    when(calendar).now().thenAnswer(lambda: datetime.datetime.fromtimestamp(clock.now))
+    patch_attr(showdown_module, "datetime", calendar)
     yield clock
     clock.running.set()
 
@@ -242,8 +239,8 @@ def _seconds_passed(clock, seconds):
 
 
 @given(parsers.parse("the Redis driver has the version {version}"))
-def _redis_version(monkeypatch, version):
-    monkeypatch.setattr("showdown.redis.VERSION", tuple(int(part) for part in version.split(".")))
+def _redis_version(version):
+    patch_attr("showdown.redis.VERSION", tuple(int(part) for part in version.split(".")))
 
 
 def _kill(player):
@@ -357,12 +354,12 @@ def _wields(players, name, shortname):
 
 @then(parsers.parse("{name:w} holds a kamikaze"))
 def _holds_kamikaze(players, name):
-    assert players[name].holdable == "kamikaze"
+    assert_that(players[name].holdable, equal_to("kamikaze"))
 
 
 @then(parsers.parse("{name:w} holds no kamikaze"))
 def _holds_no_kamikaze(players, name):
-    assert players[name].holdable is None
+    assert_that(players[name].holdable, none())
 
 
 @then(parsers.parse("{name:w} gets the weapons back"))
@@ -429,4 +426,4 @@ def _countdown_announces(clock, text):
 def _database_records_standing_time(db, players, name, seconds, second):
     ended_at = NOON.replace(second=second).timestamp()
     record = db.sorted_sets[f"minqlx:players:{players[name].steam_id}:last_standings"]
-    assert record == {str(ended_at): seconds}
+    assert_that(record, equal_to({str(ended_at): seconds}))

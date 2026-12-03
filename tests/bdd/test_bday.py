@@ -1,7 +1,8 @@
 from datetime import datetime
 
+from hamcrest import assert_that, equal_to, is_
 from minqlx_plugin_test import fake_runtime, game_end_data, setup_cvars, use_database
-from mockito import any_, mock, verify, when, when2
+from mockito import any_, mock, patch_attr, patch_dict, verify, when, when2
 from pytest_bdd import given, parsers, scenarios, then
 from pytest_bdd import when as when_step
 
@@ -33,8 +34,8 @@ def birthday_picks_key(name):
 
 
 @given("today is the 15th of June 2025 around noon")
-def _today(monkeypatch):
-    monkeypatch.setattr(bday_module, "datetime", FrozenDatetime)
+def _today():
+    patch_attr(bday_module, "datetime", FrozenDatetime)
 
 
 @given("the bday plugin is loaded", target_fixture="plugin")
@@ -74,15 +75,15 @@ def _picked_map_this_year(db, name):
 
 
 @given(parsers.parse('the maps plugin knows the maps "{first}" and "{second}"'))
-def _maps_plugin(monkeypatch, first, second):
+def _maps_plugin(first, second):
     maps = mock({"logged_maps": [first, second]}, strict=False)
-    monkeypatch.setitem(Plugin._loaded_plugins, "maps", maps)
+    patch_dict(Plugin._loaded_plugins, {"maps": maps})
 
 
 @given(parsers.parse('the maps_manager plugin knows the maps "{first}" and "{second}"'))
-def _maps_manager_plugin(monkeypatch, first, second):
+def _maps_manager_plugin(first, second):
     maps_manager = mock({"installed_maps": [first, second]}, strict=False)
-    monkeypatch.setitem(Plugin._loaded_plugins, "maps_manager", maps_manager)
+    patch_dict(Plugin._loaded_plugins, {"maps_manager": maps_manager})
 
 
 @given(parsers.parse('the map "{short}" is called "{long}"'))
@@ -91,9 +92,9 @@ def _map_is_called(db, short, long):
 
 
 @given("the karaoke plugin is loaded", target_fixture="karaoke")
-def _karaoke_loaded(monkeypatch):
+def _karaoke_loaded():
     karaoke = mock(strict=False)
-    monkeypatch.setitem(Plugin._loaded_plugins, "karaoke", karaoke)
+    patch_dict(Plugin._loaded_plugins, {"karaoke": karaoke})
     return karaoke
 
 
@@ -127,17 +128,17 @@ def _main_chat_is_told(text):
 
 @then(parsers.parse("the birthday of {name:w} is not stored yet"))
 def _birthday_not_stored(db, name):
-    assert BDAY_KEY.format(STEAM_IDS[name]) not in db
+    assert_that(db.exists(BDAY_KEY.format(STEAM_IDS[name])), is_(False))
 
 
 @then(parsers.parse('the birthday of {name:w} is stored as "{birthday}"'))
 def _birthday_stored(db, name, birthday):
-    assert db[BDAY_KEY.format(STEAM_IDS[name])] == birthday
+    assert_that(db[BDAY_KEY.format(STEAM_IDS[name])], equal_to(birthday))
 
 
 @then(parsers.parse('the birthday of the Steam ID {steam_id:d} is stored as "{birthday}"'))
 def _birthday_stored_for_steam_id(db, steam_id, birthday):
-    assert db[BDAY_KEY.format(steam_id)] == birthday
+    assert_that(db[BDAY_KEY.format(steam_id)], equal_to(birthday))
 
 
 @then(parsers.parse('the server changes to "{command}" three seconds later'))
@@ -158,12 +159,12 @@ def _picks_this_year(db, name):
 
 @then(parsers.parse("the birthday map counts for {name:w} this year"))
 def _map_counts(db, name):
-    assert _picks_this_year(db, name) == 1
+    assert_that(_picks_this_year(db, name), equal_to(1))
 
 
 @then(parsers.parse("no birthday map counts for {name:w} this year"))
 def _no_map_counts(db, name):
-    assert _picks_this_year(db, name) == 0
+    assert_that(_picks_this_year(db, name), equal_to(0))
 
 
 @then("the birthday song is played")
@@ -179,6 +180,6 @@ def _no_song_is_played():
 
 @then(parsers.parse('the karaoke plugin sings "{song}"'))
 def _karaoke_sings(karaoke, song):
-    assert karaoke.currentsong == song
-    assert karaoke.double is True
+    assert_that(karaoke.currentsong, equal_to(song))
+    assert_that(karaoke.double, is_(True))
     verify(karaoke).clrdouble(66, "_")

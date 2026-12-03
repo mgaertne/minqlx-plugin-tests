@@ -14,8 +14,7 @@ from minqlx_plugin_test import (
     setup_cvars,
     stand_in,
 )
-from mockito import spy2, unstub, verify, when
-from mockito.matchers import any_, matches
+from mockito import any_, matches, spy2, verify, when
 
 import minqlx
 from duelarena import DUELARENA_JOIN_MSG, DuelArenaGame, duelarena
@@ -46,10 +45,6 @@ class TestDuelArenaTests:
 
     def activate_duelarena(self):
         self.plugin.duelarena_game.duelmode = True
-
-    # noinspection PyMethodMayBeStatic
-    def teardown_method(self):
-        unstub()
 
     @pytest.mark.parametrize("game_in_progress", ["game_type=ca"], indirect=True)
     def test_when_map_changed_duelarena_is_reset(self, game_in_progress):
@@ -987,10 +982,6 @@ class TestDuelArenaGame:
         )
         connected_players()
         self.duelarena_game = DuelArenaGame()
-
-    # noinspection PyMethodMayBeStatic
-    def teardown_method(self):
-        unstub()
 
     @pytest.mark.parametrize("game_in_progress", ["game_type=ca"], indirect=True)
     def test_add_player_adds_player_that_is_not_in_playerset(self, game_in_progress):

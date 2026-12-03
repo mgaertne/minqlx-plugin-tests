@@ -15,7 +15,7 @@ from minqlx_plugin_test import (
 )
 
 # noinspection PyProtectedMember
-from mockito import any_, mock, spy2, unstub, verify, when, when2
+from mockito import any_, mock, spy2, verify, when, when2
 
 import autoready
 import minqlx
@@ -44,22 +44,16 @@ class TestAutoReady:
         when(timer_).stop().thenReturn(None)
         when(timer_).is_alive().thenReturn(False)
         when(autoready).CountdownThread(any_(int), timed_actions=any_(dict)).thenReturn(timer_)
-        yield timer_
-        unstub(timer_)
+        return timer_
 
     @pytest.fixture
     def alive_timer(self, timer):
         when(timer).is_alive().thenReturn(True)
-        yield timer
-        unstub(timer)
+        return timer
 
     def setup_method(self):
         self.plugin = autoready.autoready()
         when(self.plugin).make_sure_game_really_starts(any_).thenReturn(None)
-
-    # noinspection PyMethodMayBeStatic
-    def teardown_method(self):
-        unstub()
 
     @pytest.mark.usefixtures("game_in_warmup")
     def test_handle_client_command_allows_readyup_by_default(self):
@@ -697,10 +691,6 @@ class TestCountdownThread:
         self.fake_thread_runtime = datetime(year=2022, month=4, day=4, hour=11, minute=11, second=11)
         self.countdown_thread._now = self.fake_thread_runtime
 
-    # noinspection PyMethodMayBeStatic
-    def teardown_method(self):
-        unstub()
-
     def test_seconds_left_when_thread_has_not_been_started(self):
         assert_that(self.countdown_thread.seconds_left, equal_to(self.countdown_thread.duration))
 
@@ -774,10 +764,6 @@ class TestRandomIterator:
         when(random).sample(any_(list), any_(int)).thenReturn(self.random_sequence)
 
         self.random_iterator = RandomIterator(self.sequence)
-
-    # noinspection PyMethodMayBeStatic
-    def teardown_method(self):
-        unstub()
 
     def test_random_iterator(self):
         returned_sequence: list[int] = [next(self.random_iterator) for _i in range(6)]

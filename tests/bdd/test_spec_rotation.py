@@ -1,5 +1,4 @@
-from types import SimpleNamespace
-
+from hamcrest import assert_that, equal_to
 from minqlx_plugin_test import (
     editable_game,
     fake_runtime,
@@ -8,7 +7,7 @@ from minqlx_plugin_test import (
     table_rows,
     use_database,
 )
-from mockito import any_, mock, verify
+from mockito import any_, mock, patch_dict, verify
 from pytest_bdd import given, parsers, scenarios, then
 from pytest_bdd import when as when_step
 
@@ -33,13 +32,13 @@ def _waits_in_rotation(plugin, players, name):
 
 
 @given(parsers.parse('the balance plugin "{name}" ignores the situation'))
-def _named_balance_plugin_ignores(monkeypatch, name):
-    monkeypatch.setitem(Plugin._loaded_plugins, name, mock({"last_action": "ignore"}, strict=False))
+def _named_balance_plugin_ignores(name):
+    patch_dict(Plugin._loaded_plugins, {name: mock({"last_action": "ignore"}, strict=False)})
 
 
 @given("the balance plugin ignores the situation")
-def _balance_plugin_ignores(monkeypatch):
-    _named_balance_plugin_ignores(monkeypatch, "balancetwo")
+def _balance_plugin_ignores():
+    _named_balance_plugin_ignores("balancetwo")
 
 
 @given("the game is counting down")
@@ -63,12 +62,12 @@ def _has_games(db, players, name, games):
 def _round_played(plugin, players, number, datatable):
     rows = table_rows(datatable)
     for player in players.values():
-        player.stats = SimpleNamespace(damage_dealt=0)
+        player.stats = mock({"damage_dealt": 0})
     for row in rows:
         players[row["player"]].team = row["team"]
     minqlx.EVENT_DISPATCHERS["round_start"].dispatch(number)
     for row in rows:
-        players[row["player"]].stats = SimpleNamespace(damage_dealt=int(row["damage"]))
+        players[row["player"]].stats = mock({"damage_dealt": int(row["damage"])})
 
 
 @given("a player who has left waits in the spec rotation")
@@ -141,19 +140,19 @@ def _is_not_put_on_team(players, name):
 
 @then("the spec rotation is empty")
 def _rotation_is_empty(plugin):
-    assert plugin.spec_rotation == []
+    assert_that(plugin.spec_rotation, equal_to([]))
 
 
 @then(parsers.parse("the spec rotation holds {names}"))
 def _rotation_holds(plugin, players, names):
     expected = [players[name].steam_id for name in names.replace(" and ", ", ").split(", ")]
-    assert plugin.spec_rotation == expected
+    assert_that(plugin.spec_rotation, equal_to(expected))
 
 
 @then(parsers.parse('{name:w} is back on the "{team}" team with a score of {score:d}'))
 def _is_back_with_score(players, name, team, score):
     players[name].assert_was_put_on(team)
-    assert players[name].score == score
+    assert_that(players[name].score, equal_to(score))
 
 
 @then(parsers.parse("the {team} team gains {points:d} points"))

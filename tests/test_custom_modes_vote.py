@@ -1,7 +1,6 @@
 from hamcrest import assert_that, equal_to
 from minqlx_plugin_test import assert_plugin_sent_to_console, fake_player, setup_cvars, stand_in
-from mockito import spy2, unstub, verify
-from mockito.matchers import any_, matches
+from mockito import any_, matches, spy2, verify
 
 import minqlx
 from custom_modes_vote import custom_modes_vote
@@ -21,10 +20,6 @@ class TestCustomModesVote:
         spy2(minqlx.client_command)
 
         self.plugin = custom_modes_vote()
-
-    # noinspection PyMethodMayBeStatic
-    def teardown_method(self):
-        unstub()
 
     def test_handle_map_change(self):
         self.plugin.mode = "pql"

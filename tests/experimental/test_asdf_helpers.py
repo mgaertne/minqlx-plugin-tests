@@ -1,4 +1,5 @@
 import pytest
+from hamcrest import assert_that, contains_string, equal_to
 
 from experimental.asdf import Weapon, WeaponStatsEntry
 
@@ -8,13 +9,13 @@ from experimental.asdf import Weapon, WeaponStatsEntry
 )
 def test_weapon_ammo_types(name, ammo):
     weapon = Weapon(name)
-    assert weapon.ammo_type() == ammo
-    assert weapon.weapon_name() == ammo.upper()
+    assert_that(weapon.ammo_type(), equal_to(ammo))
+    assert_that(weapon.weapon_name(), equal_to(ammo.upper()))
 
 
 def test_weapon_stats_entry_accuracy_and_repr():
     entry = WeaponStatsEntry(Weapon("railgun"), 1, 2, 3, 4, 10, 5, 6, 7)
-    assert entry.accuracy() == 50
-    assert entry.name == "RG"
-    assert "RG" in repr(entry)
-    assert WeaponStatsEntry(Weapon("railgun"), 0, 0, 0, 0, 0, 0, 0, 0).accuracy() == 0
+    assert_that(entry.accuracy(), equal_to(50))
+    assert_that(entry.name, equal_to("RG"))
+    assert_that(repr(entry), contains_string("RG"))
+    assert_that(WeaponStatsEntry(Weapon("railgun"), 0, 0, 0, 0, 0, 0, 0, 0).accuracy(), equal_to(0))

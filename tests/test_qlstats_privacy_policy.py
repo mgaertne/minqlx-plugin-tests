@@ -3,7 +3,7 @@ from typing import Any, cast
 
 import pytest
 import requests
-from hamcrest import assert_that, equal_to
+from hamcrest import assert_that, equal_to, has_item
 from minqlx_plugin_test import (
     assert_player_received_center_print,
     assert_player_was_put_on,
@@ -11,11 +11,11 @@ from minqlx_plugin_test import (
     assert_plugin_sent_to_console,
     connected_players,
     fake_player,
+    negated,
     setup_cvars,
     stand_in,
 )
-from mockito import mock, spy2, unstub, verify, when
-from mockito.matchers import any_, matches
+from mockito import any_, matches, mock, patch_attr, patch_dict, spy2, verify, when
 from requests import Response
 
 import minqlx
@@ -53,17 +53,12 @@ class TestQlstatsPrivacyPolicy:
         when(self.plugin).remove_thread(any_).thenReturn(None)
         spy2(minqlx.console_command)
 
-    def teardown_method(self):
-        if "balance" in self.plugin._loaded_plugins:
-            del minqlx.Plugin._loaded_plugins["balance"]
-        unstub()
-
     # noinspection PyMethodMayBeStatic
     def setup_balance_playerprivacy(self, player_privacy):
         player_info = {}
         for player, privacy in player_privacy:
             player_info[player.steam_id] = {"privacy": privacy}
-        minqlx.Plugin._loaded_plugins["balance"] = mock({"player_info": player_info})
+        patch_dict(minqlx.Plugin._loaded_plugins, {"balance": mock({"player_info": player_info})})
 
     @pytest.fixture
     def qlstats_response(self):
@@ -72,8 +67,7 @@ class TestQlstatsPrivacyPolicy:
         response.text = ""
         spy2(requests.Session.get)
         when(requests.Session).get(...).thenReturn(response)
-        yield response
-        unstub(response, requests.Session)
+        return response
 
     @pytest.mark.usefixtures("game_in_progress")
     def test_handle_player_connect_plugin_disable(self):
@@ -82,7 +76,7 @@ class TestQlstatsPrivacyPolicy:
 
         self.plugin.handle_player_connect(connecting_player)
 
-        assert_plugin_sent_to_console(any, times=0)
+        assert_plugin_sent_to_console(any_, times=0)
 
     @pytest.mark.usefixtures("no_minqlx_game")
     def test_handle_player_connect_no_game_running(self):
@@ -90,12 +84,12 @@ class TestQlstatsPrivacyPolicy:
 
         self.plugin.handle_player_connect(connecting_player)
 
-        assert_plugin_sent_to_console(any, times=0)
+        assert_plugin_sent_to_console(any_, times=0)
 
     @pytest.mark.usefixtures("game_in_progress")
     def test_handle_player_connect_no_balance_plugin(self, mock_channel):
-        minqlx.CHAT_CHANNEL = mock_channel
-        minqlx.Plugin._loaded_plugins.pop("balance")
+        patch_attr(minqlx, "CHAT_CHANNEL", mock_channel)
+        patch_dict(minqlx.Plugin._loaded_plugins, remove={"balance"})
         connecting_player = fake_player(123, "Connecting Player")
 
         self.plugin.handle_player_connect(connecting_player)
@@ -104,8 +98,8 @@ class TestQlstatsPrivacyPolicy:
 
     @pytest.mark.usefixtures("game_in_progress")
     def test_handle_player_connect_wrong_version_of_balance_plugin(self, mock_channel):
-        minqlx.CHAT_CHANNEL = mock_channel
-        minqlx.Plugin._loaded_plugins["balance"] = mock(strict=True)
+        patch_attr(minqlx, "CHAT_CHANNEL", mock_channel)
+        patch_dict(minqlx.Plugin._loaded_plugins, {"balance": mock(strict=True)})
         connecting_player = fake_player(123, "Connecting Player")
 
         self.plugin.handle_player_connect(connecting_player)
@@ -331,7 +325,7 @@ class TestQlstatsPrivacyPolicy:
 
         self.plugin.callback_connect({123: "private"}, stand_in(AbstractChannel))
 
-        assert_plugin_sent_to_console(any, times=0)
+        assert_plugin_sent_to_console(any_, times=0)
 
     def test_callback_connect_players_not_kicked(self):
         self.plugin.callback_connect({123: "private"}, stand_in(AbstractChannel))
@@ -385,7 +379,7 @@ class TestQlstatsPrivacyPolicy:
 
         self.plugin.callback_connect({not_kicked_player.steam_id: "private"}, stand_in(AbstractChannel))
 
-        verify(self.plugin, times=0).delayed_kick(not_kicked_player.steam_id, any)
+        verify(self.plugin, times=0).delayed_kick(not_kicked_player.steam_id, any_)
 
     @pytest.mark.usefixtures("game_in_progress")
     def test_callback_delayed_kick_kicks_player(self):
@@ -400,7 +394,7 @@ class TestQlstatsPrivacyPolicy:
 
         self.plugin.handle_player_disconnect(player, "quit")
 
-        assert player.steam_id not in self.plugin.exceptions
+        assert_that(self.plugin.exceptions, negated(has_item(player.steam_id)))
 
     @pytest.mark.usefixtures("game_in_progress")
     def test_handle_player_disconnect_that_has_no_exception(self):
@@ -422,8 +416,8 @@ class TestQlstatsPrivacyPolicy:
 
     @pytest.mark.usefixtures("game_in_progress")
     def test_handle_team_switch_attempt_no_balance_plugin(self, mock_channel):
-        minqlx.CHAT_CHANNEL = mock_channel
-        minqlx.Plugin._loaded_plugins.pop("balance")
+        patch_attr(minqlx, "CHAT_CHANNEL", mock_channel)
+        patch_dict(minqlx.Plugin._loaded_plugins, remove={"balance"})
         switching_player = fake_player(123, "Joining Player")
         connected_players(switching_player)
 
@@ -618,7 +612,7 @@ class TestQlstatsPrivacyPolicy:
 
     @pytest.mark.usefixtures("game_in_progress")
     def test_cmd_switch_plugin_with_no_balance_plugin(self, mock_channel):
-        minqlx.Plugin._loaded_plugins.pop("balance")
+        patch_dict(minqlx.Plugin._loaded_plugins, remove={"balance"})
         self.plugin.plugin_enabled = False
         connected_players()
 
@@ -647,7 +641,7 @@ class TestQlstatsPrivacyPolicy:
         self.plugin.cmd_switch_plugin(stand_in(Player), ["!policy"], mock_channel)
 
         assert_player_was_put_on(red_player, "spectator", times=0)
-        assert_player_was_told(red_player, any, times=0)
+        assert_player_was_told(red_player, any_, times=0)
         assert_player_was_put_on(blue_player, "spectator")
         assert_player_was_told(blue_player, matches(".*Open qlstats.net.*"))
         assert_player_received_center_print(blue_player, matches(".*Join not allowed.*"))

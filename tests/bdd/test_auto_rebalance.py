@@ -2,7 +2,7 @@ import inspect
 
 import pytest
 from minqlx_plugin_test import setup_cvars, table_rows
-from mockito import any_, mock, verify
+from mockito import any_, mock, patch_dict, verify
 from pytest_bdd import given, parsers, scenarios, then
 from pytest_bdd import when as when_step
 
@@ -17,9 +17,8 @@ def _ratings():
     ratings: dict[int, dict[str, dict[str, int]]] = {}
     balance = mock(strict=False)
     balance.ratings = ratings
-    minqlx.Plugin._loaded_plugins["balance"] = balance
-    yield ratings
-    minqlx.Plugin._loaded_plugins.pop("balance", None)
+    patch_dict(minqlx.Plugin._loaded_plugins, {"balance": balance})
+    return ratings
 
 
 @given("the auto_rebalance plugin is loaded", target_fixture="plugin")
@@ -36,7 +35,7 @@ def _plugin_loaded(ratings):
 
 @given("the balance plugin is not loaded")
 def _balance_is_not_loaded(ratings):
-    minqlx.Plugin._loaded_plugins.pop("balance")
+    patch_dict(minqlx.Plugin._loaded_plugins, remove={"balance"})
 
 
 @given("the lineup is:")

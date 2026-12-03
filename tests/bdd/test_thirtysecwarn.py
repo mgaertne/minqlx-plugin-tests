@@ -2,8 +2,9 @@ import threading
 import time
 
 import pytest
+from hamcrest import assert_that, equal_to, is_
 from minqlx_plugin_test import round_end_data, setup_cvars
-from mockito import any_, verify, when2
+from mockito import any_, patch_attr, verify, when2
 from pytest_bdd import given, parsers, scenarios, then
 from pytest_bdd import when as when_step
 
@@ -31,9 +32,9 @@ class VirtualClock:
 
 
 @pytest.fixture(name="clock")
-def _clock(monkeypatch):
+def _clock():
     clock = VirtualClock()
-    monkeypatch.setattr(time, "sleep", clock.sleep)
+    patch_attr(time, "sleep", clock.sleep)
     return clock
 
 
@@ -90,7 +91,7 @@ def _timeout_ended_after():
 @given("a round has started")
 def _round_starts(plugin, clock):
     minqlx.EVENT_DISPATCHERS["round_start"].dispatch(1)
-    assert clock.entered.acquire(timeout=2)
+    assert_that(clock.entered.acquire(timeout=2), is_(True))
 
 
 @given("the round ended")
@@ -125,4 +126,4 @@ def _nothing_is_announced():
 
 @then(parsers.parse("the warning comes after {seconds:d} seconds"))
 def _warning_comes_after(clock, seconds):
-    assert clock.sleeps == [seconds]
+    assert_that(clock.sleeps, equal_to([seconds]))

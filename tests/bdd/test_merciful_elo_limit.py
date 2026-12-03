@@ -2,8 +2,7 @@ import time
 
 import pytest
 from minqlx_plugin_test import setup_cvars, use_database
-from mockito import any_, mock, verify, when
-from mockito.matchers import matches
+from mockito import any_, matches, mock, patch_attr, patch_dict, verify, when
 from pytest_bdd import given, parsers, scenarios, then
 from pytest_bdd import when as when_step
 
@@ -25,9 +24,8 @@ def _db():
 @pytest.fixture(name="ratings")
 def _ratings():
     ratings: dict[int, dict[str, dict[str, int]]] = {}
-    minqlx.Plugin._loaded_plugins["balance"] = mock({"ratings": ratings})
-    yield ratings
-    minqlx.Plugin._loaded_plugins.pop("balance", None)
+    patch_dict(minqlx.Plugin._loaded_plugins, {"balance": mock({"ratings": ratings})})
+    return ratings
 
 
 @given(
@@ -36,7 +34,7 @@ def _ratings():
     ),
     target_fixture="plugin",
 )
-def _plugin_loaded(db, ratings, min_elo, games, monkeypatch):
+def _plugin_loaded(db, ratings, min_elo, games):
     setup_cvars(
         {
             "qlx_commandPrefix": "!",
@@ -46,7 +44,7 @@ def _plugin_loaded(db, ratings, min_elo, games, monkeypatch):
     )
     plugin = merciful_elo_limit()
     use_database(plugin, db)
-    monkeypatch.setattr(plugin, "blink2", lambda *_args, **_kwargs: None)
+    patch_attr(plugin, "blink2", lambda *_args, **_kwargs: None)
     return plugin
 
 

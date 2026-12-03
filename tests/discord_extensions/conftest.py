@@ -1,5 +1,4 @@
 import asyncio
-from unittest.mock import AsyncMock
 
 import pytest
 import pytest_asyncio
@@ -9,49 +8,49 @@ from discord import ChannelType, Client, Member, User
 
 # noinspection PyPackageRequirements
 from discord.abc import GuildChannel, PrivateChannel
-from mockito import mock, unstub
+from minqlx_plugin_test import resolving
+from mockito import mock, when
 
 
 @pytest_asyncio.fixture(name="bot")
 async def _bot():
-    bot = mock(
-        {
-            "add_command": mock(),
-            "tree": mock(),
-            "add_cog": AsyncMock(),
-            "loop": asyncio.get_running_loop(),
-            "client": mock(spec=Client),
-        }
-    )
+    bot = mock({"tree": mock(), "loop": asyncio.get_running_loop(), "client": mock(spec=Client)})
+    when(bot).add_cog(...).thenAnswer(resolving())
     bot.client.user = mock(spec=User)
     bot.client.user.id = 666
     bot.client.user.mention = "@DiscordBotUser"
-    bot.tree.add_command = mock()
 
-    yield bot
-    unstub(bot)
+    return bot
+
+
+@pytest.fixture(name="replied_message")
+def _replied_message():
+    replied_message = mock()
+    when(replied_message).edit(...).thenAnswer(resolving())
+    return replied_message
 
 
 @pytest.fixture(name="context")
-def _context():
-    context = mock({"message": mock(), "reply": AsyncMock(), "send": AsyncMock()})
-    replied_message = AsyncMock()
-    replied_message.edit = AsyncMock()
-    context.reply.return_value = replied_message
-    context.prefix = "!"
+def _context(replied_message):
+    context = mock({"message": mock(), "prefix": "!"})
+    when(context).reply(...).thenAnswer(resolving(replied_message))
+    when(context).send(...).thenAnswer(resolving())
 
-    yield context
-    unstub(context)
+    return context
 
 
 @pytest.fixture(name="interaction")
 def _interaction():
-    interaction = mock({"original_response": AsyncMock(), "edit_original_response": AsyncMock()})
-    interaction.original_response.reply = AsyncMock()
-    interaction.response = mock({"send_message": AsyncMock(), "defer": AsyncMock()})
+    original_response = mock()
+    when(original_response).reply(...).thenAnswer(resolving())
+    response = mock()
+    when(response).send_message(...).thenAnswer(resolving())
+    when(response).defer(...).thenAnswer(resolving())
+    interaction = mock({"response": response})
+    when(interaction).original_response().thenAnswer(resolving(original_response))
+    when(interaction).edit_original_response(...).thenAnswer(resolving())
 
-    yield interaction
-    unstub(interaction)
+    return interaction
 
 
 @pytest.fixture(name="user")
@@ -61,10 +60,9 @@ def _user():
     user.name = "DisordUser"
     user.display_name = user.name
     user.nick = None
-    user.send = AsyncMock()
+    when(user).send(...).thenAnswer(resolving())
 
-    yield user
-    unstub(user)
+    return user
 
 
 @pytest.fixture(name="member")
@@ -76,8 +74,7 @@ def _member():
     member.nick = None
     member.mention = "@DiscordMember"
 
-    yield member
-    unstub(member)
+    return member
 
 
 @pytest.fixture(name="guild_channel")
@@ -86,8 +83,7 @@ def _guild_channel():
     channel.name = "DiscordGuildChannel"
     channel.type = ChannelType.text
 
-    yield channel
-    unstub(channel)
+    return channel
 
 
 @pytest.fixture(name="private_channel")
@@ -95,5 +91,4 @@ def _private_channel():
     channel = mock(spec=PrivateChannel)
     channel.name = "DiscordDMChannel"
 
-    yield channel
-    unstub(channel)
+    return channel

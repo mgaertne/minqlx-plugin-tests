@@ -1,6 +1,7 @@
 import datetime
 
 from minqlx_plugin_test import setup_cvars
+from mockito import patch_attr
 from pytest_bdd import given, parsers, scenarios
 
 import minqlx
@@ -19,8 +20,8 @@ class NoonDatetime(datetime.datetime):
 
 
 @given("it is noon on the 15th of June 2025")
-def _it_is_noon(monkeypatch):
-    monkeypatch.setattr("uptime.datetime.datetime", NoonDatetime)
+def _it_is_noon():
+    patch_attr("uptime.datetime.datetime", NoonDatetime)
 
 
 @given("the uptime plugin is loaded", target_fixture="plugin")
@@ -30,9 +31,9 @@ def _plugin_loaded():
 
 
 @given(parsers.parse('the machine runs "{description}" with Python {python_version}'))
-def _machine_runs(monkeypatch, description, python_version):
-    monkeypatch.setattr("uptime.distro.lsb_release_info", lambda: {"description": description})
-    monkeypatch.setattr("uptime.platform.python_version", lambda: python_version)
+def _machine_runs(description, python_version):
+    patch_attr("uptime.distro.lsb_release_info", lambda: {"description": description})
+    patch_attr("uptime.platform.python_version", lambda: python_version)
 
 
 def _ago(amounts):
@@ -42,19 +43,17 @@ def _ago(amounts):
 
 
 @given(parsers.parse("the machine booted {amounts} ago"))
-def _machine_booted(monkeypatch, amounts):
+def _machine_booted(amounts):
     boot_time = (NOON - _ago(amounts)).timestamp()
-    monkeypatch.setattr("uptime.psutil.boot_time", lambda: boot_time)
+    patch_attr("uptime.psutil.boot_time", lambda: boot_time)
 
 
 @given(parsers.parse("the Quake Live server started {amounts} ago"))
-def _server_started(monkeypatch, amounts):
+def _server_started(amounts):
     create_time = (NOON - _ago(amounts)).timestamp()
-    monkeypatch.setattr(
-        "uptime.psutil.Process", lambda _pid: type("Process", (), {"create_time": lambda _self: create_time})()
-    )
+    patch_attr("uptime.psutil.Process", lambda _pid: type("Process", (), {"create_time": lambda _self: create_time})())
 
 
 @given(parsers.parse('the server runs minqlx "{version}"'))
-def _server_runs_minqlx(monkeypatch, version):
-    monkeypatch.setattr(minqlx, "__version__", version)
+def _server_runs_minqlx(version):
+    patch_attr(minqlx, "__version__", version)

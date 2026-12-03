@@ -6,10 +6,10 @@ from minqlx_plugin_test import (
     assert_player_was_put_on,
     assert_plugin_sent_to_console,
     connected_players,
+    editable_game,
     fake_player,
 )
-from mockito import mock, unstub, verify
-from mockito.matchers import matches
+from mockito import matches, mock, patch_dict, verify, when
 
 import minqlx
 from auto_rebalance import auto_rebalance
@@ -26,34 +26,39 @@ class TestAutoRebalance:
     @pytest.fixture
     def mocked_balance_plugin(self):
         mocked_balance_plugin = mock()
-        mocked_balance_plugin.callback_teams = lambda: None
-        Plugin._loaded_plugins["balance"] = mocked_balance_plugin
-        yield mocked_balance_plugin
-        unstub()
+        when(mocked_balance_plugin).callback_teams(...).thenReturn(None)
+        patch_dict(Plugin._loaded_plugins, {"balance": mocked_balance_plugin})
+        return mocked_balance_plugin
 
     def setup_method(self):
         connected_players()
         self.plugin = auto_rebalance()
 
-    # noinspection PyMethodMayBeStatic
-    def teardown_method(self):
-        unstub()
-
     def setup_balance_ratings(self, player_elos):
-        gametype = self.plugin.game.type_short  # type: ignore
+        gametype = editable_game().type_short
         ratings = {player.steam_id: {gametype: {"elo": elo}} for player, elo in player_elos}
-        self.plugin._loaded_plugins["balance"] = mock({"ratings": ratings})
+        patch_dict(Plugin._loaded_plugins, {"balance": mock({"ratings": ratings})})
 
     def setup_no_balance_plugin(self):
         if "balance" in self.plugin._loaded_plugins:
             del self.plugin._loaded_plugins["balance"]
 
-    @pytest.mark.usefixtures("no_minqlx_game")
-    def test_handle_team_switch_attempt_no_game_running(self):
+    @pytest.mark.parametrize(
+        ("game", "old_team", "new_team"),
+        [
+            pytest.param("no_minqlx_game", "spectator", "any", id="no_game_running"),
+            pytest.param("game_in_warmup", "spectator", "any", id="game_in_warmup"),
+            pytest.param("game_in_progress", "blue", "red", id="not_from_spectator"),
+            pytest.param("game_in_progress", "blue", "spectator", id="to_spectator"),
+            pytest.param("game_in_progress", "spectator", "red", id="rebalance_not_set_for_teamswitch_events"),
+        ],
+    )
+    def test_handle_team_switch_attempt_is_left_alone(self, request, game, old_team, new_team):
+        request.getfixturevalue(game)
         player = fake_player(42, "Fake Player")
         connected_players(player)
 
-        return_code = self.plugin.handle_team_switch_attempt(player, "spectator", "any")
+        return_code = self.plugin.handle_team_switch_attempt(player, old_team, new_team)
 
         assert_that(return_code, equal_to(minqlx.RET_NONE))
 
@@ -70,42 +75,6 @@ class TestAutoRebalance:
 
         assert_that(return_code, equal_to(minqlx.RET_NONE))
         assert_that(self.plugin.last_new_player_id, equal_to(None))
-
-    @pytest.mark.usefixtures("game_in_warmup")
-    def test_handle_team_switch_attempt_game_in_warmup(self):
-        player = fake_player(42, "Fake Player")
-        connected_players(player)
-
-        return_code = self.plugin.handle_team_switch_attempt(player, "spectator", "any")
-
-        assert_that(return_code, equal_to(minqlx.RET_NONE))
-
-    @pytest.mark.usefixtures("game_in_progress")
-    def test_handle_team_switch_attempt_not_from_spectator(self):
-        player = fake_player(42, "Fake Player")
-        connected_players(player)
-
-        return_code = self.plugin.handle_team_switch_attempt(player, "blue", "red")
-
-        assert_that(return_code, equal_to(minqlx.RET_NONE))
-
-    @pytest.mark.usefixtures("game_in_progress")
-    def test_handle_team_switch_attempt_to_spectator(self):
-        player = fake_player(42, "Fake Player")
-        connected_players(player)
-
-        return_code = self.plugin.handle_team_switch_attempt(player, "blue", "spectator")
-
-        assert_that(return_code, equal_to(minqlx.RET_NONE))
-
-    @pytest.mark.usefixtures("game_in_progress")
-    def test_handle_team_switch_attempt_rebalance_not_set_for_teamswitch_events(self):
-        player = fake_player(42, "Fake Player")
-        connected_players(player)
-
-        return_code = self.plugin.handle_team_switch_attempt(player, "spectator", "red")
-
-        assert_that(return_code, equal_to(minqlx.RET_NONE))
 
     @pytest.mark.usefixtures("game_in_progress")
     def test_handle_team_switch_attempt_no_balance_plugin_loaded(self):

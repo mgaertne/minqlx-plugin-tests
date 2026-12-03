@@ -1,25 +1,46 @@
 from threading import Lock
-from types import SimpleNamespace
-from typing import TYPE_CHECKING, cast
-from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
-from minqlx_plugin_test import setup_cvars
+from hamcrest import assert_that, empty, equal_to
+from minqlx_plugin_test import resolving, setup_cvars
+from mockito import any_, mock, patch_attr, verify, when
 
+from discord_extensions import openai_bridge
 from discord_extensions.openai_bridge import OpenAIBridge, int_set
 from minqlx import Plugin
 
-if TYPE_CHECKING:
-    from discord import Message
+
+def a_bot(user_id=1):
+    return mock({"user": None if user_id is None else mock({"id": user_id})})
 
 
-def as_message(message: SimpleNamespace) -> "Message":
-    return cast("Message", message)
+def a_message(channel_id=12, author_id=2, display_name="Player", name="Player", content="ordinary chat"):
+    channel = mock({"id": channel_id})
+    when(channel).send(...).thenAnswer(resolving())
+    author = mock({"id": author_id, "display_name": display_name, "name": name})
+    return mock({"channel": channel, "author": author, "content": content})
+
+
+def loaded_openai_bot(*, triggered, completion=None, response=None):
+    plugin = mock({"queue_lock": Lock()})
+    when(plugin).is_triggered_message(...).thenReturn(triggered)
+    when(plugin).contextualized_chat_history(...).thenReturn(["history"])
+    when(plugin)._completion(...).thenAnswer(resolving(completion))
+    when(plugin)._pick_choice(...).thenReturn("choice" if completion else None)
+    when(plugin)._cleanup_choice(...).thenReturn(response)
+    when(plugin)._ql_cleaned_up(...).thenReturn(f"clean {response}")
+    patch_attr(Plugin, "_loaded_plugins", {"openai_bot": plugin})
+    return plugin
+
+
+@pytest.fixture(autouse=True)
+def _relay_channel():
+    setup_cvars({"qlx_discordRelayChannelIds": "12"})
 
 
 def test_int_set_handles_missing_empty_and_duplicate_values():
-    assert int_set(None) == set()
-    assert int_set(["", "12", "12", "34"]) == {12, 34}
+    assert_that(int_set(None), empty())
+    assert_that(int_set(["", "12", "12", "34"]), equal_to({12, 34}))
 
 
 def test_init_uses_configured_values_and_removes_empty_triggers():
@@ -28,135 +49,80 @@ def test_init_uses_configured_values_and_removes_empty_triggers():
             "qlx_openai_botname": "Helper",
             "qlx_openai_clanprefix": "[TAG]",
             "qlx_openai_bot_triggers": "hello,,help",
-            "qlx_openai_bot_role_chat": "\u0048i",
+            "qlx_openai_bot_role_chat": "\\u0048i",
         }
     )
 
-    bridge = OpenAIBridge(Mock())
+    bridge = OpenAIBridge(a_bot())
 
-    assert bridge.bot_name == "Helper"
-    assert bridge.bot_clanprefix == "[TAG]"
-    assert bridge.bot_triggers == ["hello", "help"]
-    assert bridge.bot_role_chat == "Hi"
-
-
-@pytest.mark.asyncio
-@pytest.mark.parametrize("channel_id,bot_user_id", [(99, 1), (12, None)])
-async def test_on_message_ignores_unconfigured_channel_or_missing_bot_user(channel_id, bot_user_id):
-    setup_cvars({"qlx_discordRelayChannelIds": "12"})
-    bot = Mock(user=None if bot_user_id is None else SimpleNamespace(id=bot_user_id))
-    bridge = OpenAIBridge(bot)
-    message = SimpleNamespace(channel=SimpleNamespace(id=channel_id), author=SimpleNamespace(id=2))
-
-    with patch.object(Plugin, "_loaded_plugins", {}):
-        await bridge.on_message(as_message(message))
+    assert_that(bridge.bot_name, equal_to("Helper"))
+    assert_that(bridge.bot_clanprefix, equal_to("[TAG]"))
+    assert_that(bridge.bot_triggers, equal_to(["hello", "help"]))
+    assert_that(bridge.bot_role_chat, equal_to("Hi"))
 
 
 @pytest.mark.asyncio
-async def test_on_message_ignores_own_messages_and_missing_plugin():
-    setup_cvars({"qlx_discordRelayChannelIds": "12"})
-    bot = Mock(user=SimpleNamespace(id=1))
-    bridge = OpenAIBridge(bot)
-    message = SimpleNamespace(channel=SimpleNamespace(id=12), author=SimpleNamespace(id=1))
+@pytest.mark.parametrize(
+    "bot_user_id,message_args",
+    [(1, {"channel_id": 99}), (None, {}), (1, {"author_id": 1})],
+    ids=["unconfigured channel", "bot not logged in", "own message"],
+)
+async def test_on_message_ignores_messages_it_must_not_answer(bot_user_id, message_args):
+    plugin = loaded_openai_bot(triggered=True)
 
-    with patch.object(Plugin, "_loaded_plugins", {}):
-        await bridge.on_message(as_message(message))
+    await OpenAIBridge(a_bot(bot_user_id)).on_message(a_message(**message_args))
 
-    message.author.id = 2
-    with patch.object(Plugin, "_loaded_plugins", {}):
-        await bridge.on_message(as_message(message))
+    verify(plugin, times=0)._record_chat_line(...)
+
+
+@pytest.mark.asyncio
+async def test_on_message_ignores_missing_openai_plugin():
+    patch_attr(Plugin, "_loaded_plugins", {})
+    message = a_message(content="!hello")
+
+    await OpenAIBridge(a_bot()).on_message(message)
+
+    verify(message.channel, times=0).send(...)
 
 
 @pytest.mark.asyncio
 async def test_on_message_records_untriggered_relay_chat():
-    setup_cvars({"qlx_discordRelayChannelIds": "12"})
-    bot = Mock(user=SimpleNamespace(id=1))
-    bridge = OpenAIBridge(bot)
-    message = SimpleNamespace(
-        channel=SimpleNamespace(id=12, send=AsyncMock()),
-        author=SimpleNamespace(id=2, display_name="Player", name="Fallback"),
-        content="ordinary chat",
-    )
-    plugin = SimpleNamespace(
-        queue_lock=Lock(),
-        is_triggered_message=Mock(return_value=False),
-        _record_chat_line=Mock(),
-    )
+    plugin = loaded_openai_bot(triggered=False)
 
-    with patch.object(Plugin, "_loaded_plugins", {"openai_bot": plugin}):
-        await bridge.on_message(as_message(message))
+    await OpenAIBridge(a_bot()).on_message(a_message(name="Fallback"))
 
-    plugin._record_chat_line.assert_called_once_with("Player: ordinary chat", lock=plugin.queue_lock)
+    verify(plugin, times=1)._record_chat_line("Player: ordinary chat", lock=plugin.queue_lock)
+    verify(plugin, times=0)._completion(...)
 
 
 @pytest.mark.asyncio
 async def test_on_message_completes_trigger_and_sends_response():
-    setup_cvars({"qlx_discordRelayChannelIds": "12"})
-    bot = Mock(user=SimpleNamespace(id=1))
-    bridge = OpenAIBridge(bot)
-    message = SimpleNamespace(
-        channel=SimpleNamespace(id=12, send=AsyncMock()),
-        author=SimpleNamespace(id=2, display_name="", name="Player"),
-        content="!hello",
-    )
-    plugin = SimpleNamespace(
-        queue_lock=Lock(),
-        is_triggered_message=Mock(return_value=True),
-        contextualized_chat_history=Mock(return_value=["history"]),
-        _record_chat_line=Mock(),
-        _completion=AsyncMock(return_value="completion"),
-        _pick_choice=Mock(return_value="choice"),
-        _cleanup_choice=Mock(return_value="response"),
-        _ql_cleaned_up=Mock(return_value="clean response"),
-    )
+    plugin = loaded_openai_bot(triggered=True, completion="completion", response="response")
+    message = a_message(display_name="", content="!hello")
 
-    with (
-        patch.object(Plugin, "_loaded_plugins", {"openai_bot": plugin}),
-        patch.object(Plugin, "clean_text", side_effect=lambda text: text),
-        patch.object(Plugin, "msg") as send_game_message,
-    ):
-        await bridge.on_message(as_message(message))
+    await OpenAIBridge(a_bot()).on_message(message)
 
-    plugin.contextualized_chat_history.assert_called_once_with("Player: !hello", trigger_template="")
-    plugin._completion.assert_awaited_once_with(["history"])
-    assert plugin._record_chat_line.call_count == 2
-    send_game_message.assert_called_once_with("^7Bob^7: ^2clean response")
-    message.channel.send.assert_awaited_once_with(content="Bob: response")
+    verify(plugin, times=1).contextualized_chat_history("Player: !hello", trigger_template="")
+    verify(plugin, times=1)._completion(["history"])
+    verify(plugin, times=1)._record_chat_line("Player: !hello", lock=plugin.queue_lock)
+    verify(plugin, times=1)._record_chat_line("Bob: response", lock=plugin.queue_lock)
+    verify(Plugin, times=1).msg("^7Bob^7: ^2clean response")
+    verify(message.channel, times=1).send(content="Bob: response")
 
 
 @pytest.mark.asyncio
 async def test_on_message_stops_when_completion_has_no_response():
-    setup_cvars({"qlx_discordRelayChannelIds": "12"})
-    bridge = OpenAIBridge(Mock(user=SimpleNamespace(id=1)))
-    message = SimpleNamespace(
-        channel=SimpleNamespace(id=12, send=AsyncMock()),
-        author=SimpleNamespace(id=2, display_name="Player", name="Player"),
-        content="!hello",
-    )
-    plugin = SimpleNamespace(
-        queue_lock=Lock(),
-        is_triggered_message=Mock(return_value=True),
-        contextualized_chat_history=Mock(return_value=[]),
-        _record_chat_line=Mock(),
-        _completion=AsyncMock(return_value=None),
-        _pick_choice=Mock(return_value=None),
-        _cleanup_choice=Mock(return_value=None),
-    )
+    plugin = loaded_openai_bot(triggered=True)
+    message = a_message(content="!hello")
 
-    with patch.object(Plugin, "_loaded_plugins", {"openai_bot": plugin}):
-        await bridge.on_message(as_message(message))
+    await OpenAIBridge(a_bot()).on_message(message)
 
-    plugin._record_chat_line.assert_called_once()
-    message.channel.send.assert_not_awaited()
+    verify(plugin, times=1)._record_chat_line(...)
+    verify(message.channel, times=0).send(...)
 
 
 @pytest.mark.asyncio
-async def test_setup_adds_cog_to_bot():
-    from discord_extensions.openai_bridge import setup
+async def test_setup_adds_cog_to_bot(bot):
+    await openai_bridge.setup(bot)
 
-    bot = Mock(add_cog=AsyncMock())
-
-    await setup(bot)
-
-    bot.add_cog.assert_awaited_once()
-    assert isinstance(bot.add_cog.await_args.args[0], OpenAIBridge)
+    verify(bot, times=1).add_cog(any_(OpenAIBridge))

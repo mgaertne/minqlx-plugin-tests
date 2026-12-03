@@ -5,7 +5,7 @@ import pytest
 from _pytest.fixtures import FixtureRequest
 
 # noinspection PyProtectedMember
-from mockito import any_, mock, patch, spy2, unstub, verify, when, when2
+from mockito import any_, mock, patch, patch_attr, patch_dict, spy2, unstub, verify, when, when2
 
 # noinspection PyProtectedMember
 from mockito.matchers import Matcher
@@ -16,7 +16,8 @@ from minqlx import Game, NonexistentGameError, Plugin
 
 @pytest.fixture(name="minqlx_plugin", autouse=True)
 def _plugin():
-    original_chat_channel = minqlx.CHAT_CHANNEL
+    patch_attr(minqlx, "CHAT_CHANNEL", minqlx.CHAT_CHANNEL)
+    patch_dict(Plugin._loaded_plugins, {})
     spy2(Plugin.msg)
     when2(Plugin.msg, any_(str)).thenReturn(None)
     spy2(Plugin.center_print)
@@ -40,7 +41,6 @@ def _plugin():
 
     yield
 
-    minqlx.CHAT_CHANNEL = original_chat_channel
     unstub()
 
 
@@ -51,15 +51,11 @@ def _cvars(request):
         for parameter in params:
             cvar, value = parameter.split("=")
             when2(minqlx.get_cvar, cvar.strip()).thenReturn(value.strip())
-    yield
-    unstub()
 
 
 @pytest.fixture(name="no_minqlx_game")
 def _no_game():
     when2(minqlx.Game).thenRaise(NonexistentGameError("Tried to instantiate a game while no game is active."))
-    yield
-    unstub()
 
 
 def assert_game_addteamscore(*, team: str, score: int, _times: int = 1) -> None:
@@ -84,8 +80,7 @@ def game(request: FixtureRequest):
     parse_game_fixture_params(request, mock_game)
 
     when2(minqlx.Game).thenReturn(mock_game)
-    yield mock_game
-    unstub(mock_game)
+    return mock_game
 
 
 def parse_game_fixture_params(request, minqlx_game):
@@ -155,5 +150,4 @@ def _mocked_channel():
     channel = mock(spec=minqlx.AbstractChannel, strict=False)
     when(channel).reply(any_).thenReturn(None)
     channel.assert_was_replied = functools.partial(assert_channel_was_replied, channel)
-    yield channel
-    unstub(channel)
+    return channel

@@ -2,8 +2,9 @@ import time
 
 import parse
 import pytest
+from hamcrest import assert_that, equal_to
 from minqlx_plugin_test import setup_cvars, table_rows
-from mockito import any_, verify, when2
+from mockito import any_, patch_attr, verify, when2
 from pytest_bdd import given, parsers, scenarios, then
 from pytest_bdd import when as when_step
 
@@ -41,9 +42,9 @@ class Clock:
 
 
 @pytest.fixture(name="clock")
-def _clock(monkeypatch):
+def _clock():
     clock = Clock()
-    monkeypatch.setattr(time, "time", clock.time)
+    patch_attr(time, "time", clock.time)
     return clock
 
 
@@ -100,7 +101,7 @@ def _time_passes(clock, milliseconds):
 
 @then(parsers.parse("{name:w} has {health:d} health"))
 def _health_is(players, name, health):
-    assert players[name].health == health
+    assert_that(players[name].health, equal_to(health))
 
 
 @then(parsers.parse("{name:w} hears the team hit sound"))

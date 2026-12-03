@@ -12,11 +12,12 @@ from hamcrest import (
     equal_to,
     has_entries,
     has_item,
+    instance_of,
 )
 from minqlx_plugin_test import connected_players, fake_player, negated, setup_cvars
 
 # noinspection PyProtectedMember
-from mockito import any_, mock, patch, unstub, verify, when
+from mockito import any_, captor, mock, patch_attr, patch_dict, verify, when
 
 import minqlx
 import minqlx.database
@@ -26,16 +27,13 @@ from minqlx import Player, Plugin
 
 
 def assert_interaction_deferred_thinking(interaction):
-    interaction.response.defer.assert_awaited_once_with(thinking=True, ephemeral=True)
+    verify(interaction.response, times=1).defer(thinking=True, ephemeral=True)
 
 
 def assert_interaction_response_description_matches(interaction, matcher, *, times=1):
-    interaction.edit_original_response.assert_awaited()
-    assert_that(interaction.edit_original_response.await_count, equal_to(times))
-    assert_that(
-        interaction.edit_original_response.await_args.kwargs["embed"].description,
-        matcher,
-    )
+    embed = captor()
+    verify(interaction, times=times).edit_original_response(embed=embed)
+    assert_that(embed.value.description, matcher)
 
 
 def setup_db_long_map_names(mocked_db, known_long_map_names):
@@ -63,26 +61,19 @@ class TestSubscribe:
         yield bot
 
     @pytest.fixture(name="mocked_db", autouse=True)
-    def mocked_db(self, monkeypatch):
+    def mocked_db(self):
         redis_mock = mock(spec=redis.StrictRedis)
         when(redis_mock).exists(any_).thenReturn(False)
         when(redis_mock).keys(any_).thenReturn([])
         when(redis_mock).sadd(any_, any_).thenReturn(True)
         when(redis_mock).srem(any_, any_).thenReturn(True)
         when(redis_mock).smembers(any_).thenReturn([])
-        monkeypatch.setattr(minqlx.database.Redis, "r", redis_mock, raising=False)
-
-        yield redis_mock
-
-        unstub()
+        patch_attr(minqlx.database.Redis, "r", redis_mock)
+        return redis_mock
 
     # noinspection PyMethodMayBeStatic
     def setup_method(self):
         setup_cvars({"qlx_redisAddress": "localhost", "qlx_redisDatabase": "minqlx"})
-
-    # noinspection PyMethodMayBeStatic
-    def teardown_method(self):
-        unstub()
 
     def test_member_commands_are_removed_when_bot_intents_do_not_allow(self, no_presences_bot, mocked_db):
         extension = SubscriberCog(no_presences_bot, mocked_db)
@@ -119,7 +110,7 @@ class TestSubscribe:
     def test_installed_maps_gathered_from_maps_manager_plugin(self, no_presences_bot, mocked_db):
         maps_plugin = mock(spec=Plugin)
         maps_plugin.installed_maps = ["ra3azra1", "campgrounds", "theatreofpain"]
-        Plugin._loaded_plugins = {"maps_manager": maps_plugin}
+        patch_dict(Plugin._loaded_plugins, {"maps_manager": maps_plugin}, clear=True)
 
         setup_db_long_map_names(
             mocked_db,
@@ -144,7 +135,7 @@ class TestSubscribe:
     def test_installed_maps_gathered_from_maps_plugin(self, no_presences_bot, mocked_db):
         maps_plugin = mock(spec=Plugin)
         maps_plugin.logged_maps = ["ra3azra1", "campgrounds", "theatreofpain"]
-        Plugin._loaded_plugins = {"maps": maps_plugin}
+        patch_dict(Plugin._loaded_plugins, {"maps": maps_plugin}, clear=True)
 
         setup_db_long_map_names(
             mocked_db,
@@ -274,7 +265,7 @@ class TestSubscribe:
         result = await extension.subscribe_map_autocomplete(interaction, "camp")
 
         assert_that(len(result), equal_to(1))
-        assert_that(isinstance(result[0], app_commands.Choice), equal_to(True))
+        assert_that(result[0], instance_of(app_commands.Choice))
         assert_that(result[0].name, equal_to("campgrounds"))
         assert_that(result[0].value, equal_to("campgrounds"))
 
@@ -591,10 +582,10 @@ class TestSubscribe:
         result = await extension.unsubscribe_map_autocomplete(interaction, "ra3az")
 
         assert_that(len(result), equal_to(2))
-        assert_that(isinstance(result[0], app_commands.Choice), equal_to(True))
+        assert_that(result[0], instance_of(app_commands.Choice))
         assert_that(result[0].name, equal_to("Industrial Rust (ra3azra1)"))
         assert_that(result[0].value, equal_to("ra3azra1"))
-        assert_that(isinstance(result[1], app_commands.Choice), equal_to(True))
+        assert_that(result[1], instance_of(app_commands.Choice))
         assert_that(result[1].name, equal_to("Born Again (ra3azra1a)"))
         assert_that(result[1].value, equal_to("ra3azra1a"))
 
@@ -840,7 +831,7 @@ class TestSubscribe:
 
         await extension.notify_map_change("overkill")
 
-        user.send.assert_awaited_once_with(content="`overkill`, one of your favourite maps has been loaded!")
+        verify(user, times=1).send(content="`overkill`, one of your favourite maps has been loaded!")
 
     @pytest.mark.asyncio
     async def test_notify_player_connected(self, no_presences_bot, mocked_db, user):
@@ -865,7 +856,7 @@ class TestSubscribe:
 
         await extension.notify_player_connected(connected_player)
 
-        user.send.assert_awaited_once_with(
+        verify(user, times=1).send(
             content="`ConnectedPlayer`, one of your followed players, just connected to the server!"
         )
 
@@ -885,7 +876,7 @@ class TestSubscribe:
 
         await extension.check_subscriptions()
 
-        assert_that(user.send.await_count, equal_to(0))
+        verify(user, times=0).send(...)
 
     @pytest.mark.asyncio
     async def test_check_subscriptions_map_already_notified(self, no_presences_bot, mocked_db, game_in_warmup, user):
@@ -904,7 +895,7 @@ class TestSubscribe:
 
         await extension.check_subscriptions()
 
-        assert_that(user.send.await_count, equal_to(0))
+        verify(user, times=0).send(...)
 
     @pytest.mark.asyncio
     async def test_check_subscriptions_informs_about_favorite_map(
@@ -924,7 +915,7 @@ class TestSubscribe:
 
         await extension.check_subscriptions()
 
-        user.send.assert_awaited_once_with(content="`campgrounds`, one of your favourite maps has been loaded!")
+        verify(user, times=1).send(content="`campgrounds`, one of your favourite maps has been loaded!")
 
     @pytest.mark.asyncio
     @pytest.mark.usefixtures("game_in_warmup")
@@ -945,9 +936,7 @@ class TestSubscribe:
 
         await extension.check_subscriptions()
 
-        user.send.assert_awaited_once_with(
-            content="`newplayer`, one of your followed players, just connected to the server!"
-        )
+        verify(user, times=1).send(content="`newplayer`, one of your followed players, just connected to the server!")
 
     @pytest.mark.asyncio
     @pytest.mark.usefixtures("game_in_warmup")
@@ -969,7 +958,7 @@ class TestSubscribe:
 
         await extension.check_subscriptions()
 
-        assert_that(user.send.await_count, equal_to(0))
+        verify(user, times=0).send(...)
 
     def test_find_relevant_activitiy_with_no_activity(self, presences_aware_bot, mocked_db):
         member = mock(spec=Member)
@@ -1020,7 +1009,7 @@ class TestSubscribe:
 
         await extension.on_presence_update(before_member, before_member)
 
-        assert_that(user.send.await_count, equal_to(0))
+        verify(user, times=0).send(...)
 
     @pytest.mark.asyncio
     async def test_on_presence_update_member_is_not_playing_after(self, presences_aware_bot, mocked_db, user):
@@ -1035,7 +1024,7 @@ class TestSubscribe:
 
         await extension.on_presence_update(after_member, after_member)
 
-        assert_that(user.send.await_count, equal_to(0))
+        verify(user, times=0).send(...)
 
     @pytest.mark.asyncio
     async def test_on_presence_update_member_just_started_playing(self, presences_aware_bot, mocked_db, user):
@@ -1063,21 +1052,18 @@ class TestSubscribe:
 
         await extension.on_presence_update(before_member, after_member)
 
-        user.send.assert_awaited_once_with(
+        verify(user, times=1).send(
             content="PlayingMember, a discord user you are subscribed to, just started playing Quake Live."
         )
 
     @pytest.mark.asyncio
-    async def test_bot_setup_called(self, no_presences_bot, monkeypatch):
-        monkeypatch.setitem(Plugin._loaded_plugins, "mydiscordbot", mock(spec=Plugin))
-        thread_nock = mock(spec=threading.Thread)
-        when(thread_nock).start().thenReturn()
-        patch(threading.Thread, lambda target: thread_nock)
+    async def test_bot_setup_called(self, no_presences_bot):
+        patch_dict(Plugin._loaded_plugins, {"mydiscordbot": mock(spec=Plugin)})
+        thread = mock(spec=threading.Thread)
+        when(thread).start().thenReturn(None)
+        when(threading).Thread(...).thenReturn(thread)
 
         await subscribe.setup(no_presences_bot)
 
-        no_presences_bot.add_cog.assert_awaited_once()
-        assert_that(
-            isinstance(no_presences_bot.add_cog.call_args.args[0], SubscriberCog),
-            equal_to(True),
-        )
+        verify(no_presences_bot, times=1).add_cog(any_(SubscriberCog))
+        verify(thread, times=1).start()

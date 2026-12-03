@@ -3,6 +3,7 @@ from fnmatch import fnmatch
 
 import pytest
 import redis
+from hamcrest import assert_that, is_
 from minqlx_plugin_test import (
     PLAYER_NAME,
     assert_plugin_sent_to_console,
@@ -11,6 +12,7 @@ from minqlx_plugin_test import (
     fake_player,
     fake_runtime,
     game_start_data,
+    negated,
     setup_cvar,
     setup_game_in_progress,
     setup_game_in_warmup,
@@ -297,17 +299,17 @@ def _announced_caller_votes_yes(players, name):
 
 @then("the vote is taken over by the plugin")
 def _vote_is_taken_over(vote_called_result):
-    assert vote_called_result is False
+    assert_that(vote_called_result, is_(False))
 
 
 @then("the join is allowed")
 def _join_is_allowed(join_allowed):
-    assert join_allowed is not False
+    assert_that(join_allowed, negated(is_(False)))
 
 
 @then("the join is stopped")
 def _join_is_stopped(join_allowed):
-    assert join_allowed is False
+    assert_that(join_allowed, is_(False))
 
 
 @then("the channel is told the usage of the command")

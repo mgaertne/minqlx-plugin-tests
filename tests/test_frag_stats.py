@@ -1,15 +1,15 @@
 import pytest
 import redis
-from hamcrest import assert_that, contains_exactly, equal_to
+from hamcrest import assert_that, equal_to
 from minqlx_plugin_test import (
     assert_player_was_told,
     connected_players,
     death_data,
     fake_player,
     setup_cvars,
+    use_database,
 )
-from mockito import mock, unstub, verify, when
-from mockito.matchers import any_, matches
+from mockito import any_, matches, mock, patch_attr, verify, when
 
 import minqlx
 from frag_stats import frag_stats
@@ -18,24 +18,18 @@ from frag_stats import frag_stats
 class TestFragStats:
     @pytest.fixture(name="fragstats_db")
     def fragstats_db(self):
-        self.plugin.database = redis.Redis  # type: ignore
         db = mock(spec=redis.StrictRedis, strict=False)
-        self.plugin._db_instance = db
+        use_database(self.plugin, db, redis.Redis)
 
         when(db).zincrby(any_, any_, any_).thenReturn(None)
         when(db).pipeline(transaction=False).thenReturn(db)
         when(db).set(any_, any_).thenReturn(None)
-        yield db
-        unstub()
+        return db
 
     def setup_method(self):
         setup_cvars({"qlx_fragstats_toplimit": "10"})
 
         self.plugin = frag_stats()
-
-    # noinspection PyMethodMayBeStatic
-    def teardown_method(self):
-        unstub()
 
     @pytest.mark.usefixtures("game_in_progress")
     def test_handle_player_disconnect_records_player_name(self, fragstats_db):
@@ -63,7 +57,7 @@ class TestFragStats:
         # noinspection PyTypeChecker
         self.plugin.handle_death(victim, killer, death_data(MOD="ROCKET"))
 
-        assert self.plugin.frag_log == [(killer.steam_id, victim.steam_id)]
+        assert_that(self.plugin.frag_log, equal_to([(killer.steam_id, victim.steam_id)]))
 
     @pytest.mark.usefixtures("game_in_progress")
     def test_handle_death_records_soulz_in_db(self, fragstats_db):
@@ -107,10 +101,12 @@ class TestFragStats:
 
         assert_that(
             self.plugin.frag_log,
-            contains_exactly(
-                (killer.steam_id, victim.steam_id),
-                (killer.steam_id, "telefrag"),
-                ("telefrag", victim.steam_id),
+            equal_to(
+                [
+                    (killer.steam_id, victim.steam_id),
+                    (killer.steam_id, "telefrag"),
+                    ("telefrag", victim.steam_id),
+                ]
             ),
         )
         verify(fragstats_db).pipeline(transaction=False)
@@ -131,7 +127,7 @@ class TestFragStats:
         # noinspection PyTypeChecker
         self.plugin.handle_death(victim, victim, death_data(MOD="ROCKET"))
 
-        assert self.plugin.frag_log == []
+        assert_that(self.plugin.frag_log, equal_to([]))
 
     @pytest.mark.usefixtures("game_in_warmup")
     def test_handle_death_in_warmup_does_not_record_frag_log_entry(self):
@@ -143,91 +139,31 @@ class TestFragStats:
         # noinspection PyTypeChecker
         self.plugin.handle_death(victim, killer, death_data(MOD="ROCKET"))
 
-        assert self.plugin.frag_log == []
+        assert_that(self.plugin.frag_log, equal_to([]))
 
     @pytest.mark.usefixtures("game_in_progress")
-    def test_handle_death_by_lava_records_frag_log_entry(self, fragstats_db):
+    @pytest.mark.parametrize(
+        ("means_of_death", "reaper"),
+        [
+            ("LAVA", "lava"),
+            ("HURT", "void"),
+            ("SLIME", "acid"),
+            ("WATER", "drowning"),
+            ("CRUSH", "squished"),
+            ("UNKNOWN", "unknown"),
+        ],
+    )
+    def test_handle_death_by_environment_records_frag_log_entry(self, fragstats_db, means_of_death, reaper):
         victim = fake_player(123, "Fragged Player", team="red")
         killer = fake_player(456, "Fragging Player", team="blue")
 
         connected_players(victim, killer)
 
-        # noinspection PyTypeChecker
-        self.plugin.handle_death(victim, None, death_data(MOD="LAVA"))
+        self.plugin.handle_death(victim, None, death_data(MOD=means_of_death))
 
-        assert self.plugin.frag_log == [("lava", victim.steam_id)]
-        verify(fragstats_db).zincrby("minqlx:players:lava:soulz", amount=1, value=str(victim.steam_id))
-        verify(fragstats_db).zincrby(f"minqlx:players:{victim.steam_id}:reaperz", amount=1, value="lava")
-
-    @pytest.mark.usefixtures("game_in_progress")
-    def test_handle_death_by_hurt_records_frag_log_entry(self, fragstats_db):
-        victim = fake_player(123, "Fragged Player", team="red")
-        killer = fake_player(456, "Fragging Player", team="blue")
-
-        connected_players(victim, killer)
-
-        # noinspection PyTypeChecker
-        self.plugin.handle_death(victim, None, death_data(MOD="HURT"))
-
-        assert self.plugin.frag_log == [("void", victim.steam_id)]
-        verify(fragstats_db).zincrby("minqlx:players:void:soulz", amount=1, value=str(victim.steam_id))
-        verify(fragstats_db).zincrby(f"minqlx:players:{victim.steam_id}:reaperz", amount=1, value="void")
-
-    @pytest.mark.usefixtures("game_in_progress")
-    def test_handle_death_by_slime_records_frag_log_entry(self, fragstats_db):
-        victim = fake_player(123, "Fragged Player", team="red")
-        killer = fake_player(456, "Fragging Player", team="blue")
-
-        connected_players(victim, killer)
-
-        # noinspection PyTypeChecker
-        self.plugin.handle_death(victim, None, death_data(MOD="SLIME"))
-
-        assert self.plugin.frag_log == [("acid", victim.steam_id)]
-        verify(fragstats_db).zincrby("minqlx:players:acid:soulz", amount=1, value=str(victim.steam_id))
-        verify(fragstats_db).zincrby(f"minqlx:players:{victim.steam_id}:reaperz", amount=1, value="acid")
-
-    @pytest.mark.usefixtures("game_in_progress")
-    def test_handle_death_by_water_records_frag_log_entry(self, fragstats_db):
-        victim = fake_player(123, "Fragged Player", team="red")
-        killer = fake_player(456, "Fragging Player", team="blue")
-
-        connected_players(victim, killer)
-
-        # noinspection PyTypeChecker
-        self.plugin.handle_death(victim, None, death_data(MOD="WATER"))
-
-        assert self.plugin.frag_log == [("drowning", victim.steam_id)]
-        verify(fragstats_db).zincrby("minqlx:players:drowning:soulz", amount=1, value=str(victim.steam_id))
-        verify(fragstats_db).zincrby(f"minqlx:players:{victim.steam_id}:reaperz", amount=1, value="drowning")
-
-    @pytest.mark.usefixtures("game_in_progress")
-    def test_handle_death_by_crush_records_frag_log_entry(self, fragstats_db):
-        victim = fake_player(123, "Fragged Player", team="red")
-        killer = fake_player(456, "Fragging Player", team="blue")
-
-        connected_players(victim, killer)
-
-        # noinspection PyTypeChecker
-        self.plugin.handle_death(victim, None, death_data(MOD="CRUSH"))
-
-        assert self.plugin.frag_log == [("squished", victim.steam_id)]
-        verify(fragstats_db).zincrby("minqlx:players:squished:soulz", amount=1, value=str(victim.steam_id))
-        verify(fragstats_db).zincrby(f"minqlx:players:{victim.steam_id}:reaperz", amount=1, value="squished")
-
-    @pytest.mark.usefixtures("game_in_progress")
-    def test_handle_death_by_unknown_records_frag_log_entry(self, fragstats_db):
-        victim = fake_player(123, "Fragged Player", team="red")
-        killer = fake_player(456, "Fragging Player", team="blue")
-
-        connected_players(victim, killer)
-
-        # noinspection PyTypeChecker
-        self.plugin.handle_death(victim, None, death_data(MOD="UNKNOWN"))
-
-        assert self.plugin.frag_log == [("unknown", victim.steam_id)]
-        verify(fragstats_db).zincrby("minqlx:players:unknown:soulz", amount=1, value=str(victim.steam_id))
-        verify(fragstats_db).zincrby(f"minqlx:players:{victim.steam_id}:reaperz", amount=1, value="unknown")
+        assert_that(self.plugin.frag_log, equal_to([(reaper, victim.steam_id)]))
+        verify(fragstats_db).zincrby(f"minqlx:players:{reaper}:soulz", amount=1, value=str(victim.steam_id))
+        verify(fragstats_db).zincrby(f"minqlx:players:{victim.steam_id}:reaperz", amount=1, value=reaper)
 
     @pytest.mark.usefixtures("game_in_progress")
     def test_handle_death_by_team_switch_is_not_recorded(self):
@@ -239,7 +175,7 @@ class TestFragStats:
         # noinspection PyTypeChecker
         self.plugin.handle_death(victim, victim, death_data(MOD="SWITCHTEAM"))
 
-        assert self.plugin.frag_log == []
+        assert_that(self.plugin.frag_log, equal_to([]))
 
     @pytest.mark.usefixtures("game_in_progress")
     def test_cmd_mapsoulz_with_no_frags(self, mock_channel):
@@ -447,7 +383,16 @@ class TestFragStats:
         mock_channel.assert_was_replied(matches(r"Top 10 reaped soulz for lava.*: Fragged Player.* \(2\)"))
 
     @pytest.mark.usefixtures("game_in_progress")
-    def test_cmd_mapsoulz_for_void_deaths(self, mock_channel):
+    @pytest.mark.parametrize(
+        ("reaper", "victim_name"),
+        [
+            ("void", "Issuing Player"),
+            ("drowning", "Issuing Player"),
+            ("acid", "Fragged Player"),
+            ("unknown", "Fragged Player"),
+        ],
+    )
+    def test_cmd_mapsoulz_for_environmental_deaths(self, mock_channel, reaper, victim_name):
         player = fake_player(123, "Issuing Player", team="red")
         fragged_player = fake_player(456, "Fragged Player", team="red")
 
@@ -465,78 +410,9 @@ class TestFragStats:
             ("void", player.steam_id),
         ]
 
-        self.plugin.cmd_mapsoulz(player, ["!mapsoulz", "!void"], mock_channel)
+        self.plugin.cmd_mapsoulz(player, ["!mapsoulz", f"!{reaper}"], mock_channel)
 
-        mock_channel.assert_was_replied(matches(r"Top 10 reaped soulz for void.*: Issuing Player.* \(1\)"))
-
-    @pytest.mark.usefixtures("game_in_progress")
-    def test_cmd_mapsoulz_for_drowning_deaths(self, mock_channel):
-        player = fake_player(123, "Issuing Player", team="red")
-        fragged_player = fake_player(456, "Fragged Player", team="red")
-
-        killer1 = fake_player(4, "Killer1", team="blue")
-        connected_players(player, fragged_player, killer1)
-
-        self.plugin.frag_log = [
-            (killer1.steam_id, player.steam_id),
-            ("lava", fragged_player.steam_id),
-            ("squished", player.steam_id),
-            ("acid", fragged_player.steam_id),
-            ("lava", fragged_player.steam_id),
-            ("drowning", player.steam_id),
-            ("unknown", fragged_player.steam_id),
-            ("void", player.steam_id),
-        ]
-
-        self.plugin.cmd_mapsoulz(player, ["!mapsoulz", "!drowning"], mock_channel)
-
-        mock_channel.assert_was_replied(matches(r"Top 10 reaped soulz for drowning.*: Issuing Player.* \(1\)"))
-
-    @pytest.mark.usefixtures("game_in_progress")
-    def test_cmd_mapsoulz_for_acid_deaths(self, mock_channel):
-        player = fake_player(123, "Issuing Player", team="red")
-        fragged_player = fake_player(456, "Fragged Player", team="red")
-
-        killer1 = fake_player(4, "Killer1", team="blue")
-        connected_players(player, fragged_player, killer1)
-
-        self.plugin.frag_log = [
-            (killer1.steam_id, player.steam_id),
-            ("lava", fragged_player.steam_id),
-            ("squished", player.steam_id),
-            ("acid", fragged_player.steam_id),
-            ("lava", fragged_player.steam_id),
-            ("drowning", player.steam_id),
-            ("unknown", fragged_player.steam_id),
-            ("void", player.steam_id),
-        ]
-
-        self.plugin.cmd_mapsoulz(player, ["!mapsoulz", "!acid"], mock_channel)
-
-        mock_channel.assert_was_replied(matches(r"Top 10 reaped soulz for acid.*: Fragged Player.* \(1\)"))
-
-    @pytest.mark.usefixtures("game_in_progress")
-    def test_cmd_mapsoulz_for_unknown_deaths(self, mock_channel):
-        player = fake_player(123, "Issuing Player", team="red")
-        fragged_player = fake_player(456, "Fragged Player", team="red")
-
-        killer1 = fake_player(4, "Killer1", team="blue")
-        connected_players(player, fragged_player, killer1)
-
-        self.plugin.frag_log = [
-            (killer1.steam_id, player.steam_id),
-            ("lava", fragged_player.steam_id),
-            ("squished", player.steam_id),
-            ("acid", fragged_player.steam_id),
-            ("lava", fragged_player.steam_id),
-            ("drowning", player.steam_id),
-            ("unknown", fragged_player.steam_id),
-            ("void", player.steam_id),
-        ]
-
-        self.plugin.cmd_mapsoulz(player, ["!mapsoulz", "!unknown"], mock_channel)
-
-        mock_channel.assert_was_replied(matches(r"Top 10 reaped soulz for unknown.*: Fragged Player.* \(1\)"))
+        mock_channel.assert_was_replied(matches(rf"Top 10 reaped soulz for {reaper}.*: {victim_name}.* \(1\)"))
 
     @pytest.mark.usefixtures("game_in_progress")
     def test_cmd_mapsoulz_for_telefrags(self, mock_channel):
@@ -929,79 +805,25 @@ class TestFragStats:
         assert_player_was_told(player, matches(".*4.* players matched.*"))
 
     @pytest.mark.usefixtures("game_in_progress")
-    def test_cmd_soulzbalance_for_lava_backflips(self, mock_channel, fragstats_db):
+    @pytest.mark.parametrize(
+        ("reaper", "deaths"),
+        [("lava", 2), ("void", 1), ("drowning", 1), ("acid", 1), ("unknown", 1)],
+    )
+    def test_cmd_soulzbalance_for_environmental_deaths(self, mock_channel, fragstats_db, reaper, deaths):
         player = fake_player(123, "Issuing Player", team="red")
         fragged_player = fake_player(456, "Fragged Player", team="red")
 
         killer1 = fake_player(4, "Killer1", team="blue")
         connected_players(player, fragged_player, killer1)
 
-        when(fragstats_db).zscore(f"minqlx:players:{player.steam_id}:soulz", "lava").thenReturn(0)
-        when(fragstats_db).zscore(f"minqlx:players:{player.steam_id}:reaperz", "lava").thenReturn(2)
+        when(fragstats_db).zscore(f"minqlx:players:{player.steam_id}:soulz", reaper).thenReturn(0)
+        when(fragstats_db).zscore(f"minqlx:players:{player.steam_id}:reaperz", reaper).thenReturn(deaths)
 
-        self.plugin.cmd_soulzbalance(player, ["!soulz", "!lava"], mock_channel)
+        self.plugin.cmd_soulzbalance(player, ["!soulz", f"!{reaper}"], mock_channel)
 
-        mock_channel.assert_was_replied(matches(r"lava.* leads by \^12\^7 soulz vs. Issuing Player.* \(2/0\)"))
-
-    @pytest.mark.usefixtures("game_in_progress")
-    def test_cmd_soulzbalalance_for_void_deaths(self, mock_channel, fragstats_db):
-        player = fake_player(123, "Issuing Player", team="red")
-        fragged_player = fake_player(456, "Fragged Player", team="red")
-
-        killer1 = fake_player(4, "Killer1", team="blue")
-        connected_players(player, fragged_player, killer1)
-
-        when(fragstats_db).zscore(f"minqlx:players:{player.steam_id}:soulz", "void").thenReturn(0)
-        when(fragstats_db).zscore(f"minqlx:players:{player.steam_id}:reaperz", "void").thenReturn(1)
-
-        self.plugin.cmd_soulzbalance(player, ["!soulz", "!void"], mock_channel)
-
-        mock_channel.assert_was_replied(matches(r"void.* leads by \^11\^7 soulz vs. Issuing Player.* \(1/0\)"))
-
-    @pytest.mark.usefixtures("game_in_progress")
-    def test_cmd_soulzbalance_for_drowning_deaths(self, mock_channel, fragstats_db):
-        player = fake_player(123, "Issuing Player", team="red")
-        fragged_player = fake_player(456, "Fragged Player", team="red")
-
-        killer1 = fake_player(4, "Killer1", team="blue")
-        connected_players(player, fragged_player, killer1)
-
-        when(fragstats_db).zscore(f"minqlx:players:{player.steam_id}:soulz", "drowning").thenReturn(0)
-        when(fragstats_db).zscore(f"minqlx:players:{player.steam_id}:reaperz", "drowning").thenReturn(1)
-
-        self.plugin.cmd_soulzbalance(player, ["!soulz", "!drowning"], mock_channel)
-
-        mock_channel.assert_was_replied(matches(r"drowning.* leads by \^11\^7 soulz vs. Issuing Player.* \(1/0\)"))
-
-    @pytest.mark.usefixtures("game_in_progress")
-    def test_cmd_soulzbalance_for_acid_deaths(self, mock_channel, fragstats_db):
-        player = fake_player(123, "Issuing Player", team="red")
-        fragged_player = fake_player(456, "Fragged Player", team="red")
-
-        killer1 = fake_player(4, "Killer1", team="blue")
-        connected_players(player, fragged_player, killer1)
-
-        when(fragstats_db).zscore(f"minqlx:players:{player.steam_id}:soulz", "acid").thenReturn(0)
-        when(fragstats_db).zscore(f"minqlx:players:{player.steam_id}:reaperz", "acid").thenReturn(1)
-
-        self.plugin.cmd_soulzbalance(player, ["!soulz", "!acid"], mock_channel)
-
-        mock_channel.assert_was_replied(matches(r"acid.* leads by \^11\^7 soulz vs. Issuing Player.* \(1/0\)"))
-
-    @pytest.mark.usefixtures("game_in_progress")
-    def test_cmd_soulzbalance_for_unknown_deaths(self, mock_channel, fragstats_db):
-        player = fake_player(123, "Issuing Player", team="red")
-        fragged_player = fake_player(456, "Fragged Player", team="red")
-
-        killer1 = fake_player(4, "Killer1", team="blue")
-        connected_players(player, fragged_player, killer1)
-
-        when(fragstats_db).zscore(f"minqlx:players:{player.steam_id}:soulz", "unknown").thenReturn(0)
-        when(fragstats_db).zscore(f"minqlx:players:{player.steam_id}:reaperz", "unknown").thenReturn(1)
-
-        self.plugin.cmd_soulzbalance(player, ["!soulz", "!unknown"], mock_channel)
-
-        mock_channel.assert_was_replied(matches(r"unknown.* leads by \^11\^7 soulz vs. Issuing Player.* \(1/0\)"))
+        mock_channel.assert_was_replied(
+            matches(rf"{reaper}.* leads by \^1{deaths}\^7 soulz vs. Issuing Player.* \({deaths}/0\)")
+        )
 
     @pytest.mark.usefixtures("game_in_progress")
     def test_cmd_soulzbalance_for_telefrag_deaths(self, mock_channel, fragstats_db):
@@ -1021,7 +843,7 @@ class TestFragStats:
     @pytest.mark.usefixtures("game_in_progress")
     def test_cmd_soulzbalance_in_team_chat_channel(self, mock_channel, fragstats_db):
         player = fake_player(123, "Issuing Player", team="red")
-        minqlx.CHAT_CHANNEL = mock_channel
+        patch_attr(minqlx, "CHAT_CHANNEL", mock_channel)
 
         killed1 = fake_player(4, "Killed1", team="blue")
         killed2 = fake_player(5, "Killed2", team="blue")

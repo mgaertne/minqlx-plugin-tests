@@ -3,6 +3,7 @@ import time
 
 import pytest
 from minqlx_plugin_test import editable_game, game_end_data, setup_cvars
+from mockito import patch_attr
 from pytest_bdd import given, parsers, scenarios
 from pytest_bdd import when as when_step
 
@@ -13,8 +14,8 @@ scenarios("features/duelarena.feature")
 
 
 @pytest.fixture(autouse=True)
-def _no_sleeping(monkeypatch):
-    monkeypatch.setattr(time, "sleep", lambda _seconds: None)
+def _no_sleeping():
+    patch_attr(time, "sleep", lambda _seconds: None)
 
 
 def _load_plugin():

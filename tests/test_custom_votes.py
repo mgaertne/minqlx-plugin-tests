@@ -1,104 +1,74 @@
-from types import SimpleNamespace
-from unittest.mock import Mock
-
 import pytest
+from hamcrest import assert_that, equal_to
 from minqlx_plugin_test import fake_player
-from mockito import unstub, when
+from mockito import verify, when
 
 import minqlx
 from custom_votes import custom_votes
 
 
-class TestCustomVotes:
-    def teardown_method(self):
-        unstub()
+@pytest.fixture(name="plugin")
+def _plugin():
+    plugin = custom_votes()
+    when(plugin).get_cvar(...).thenReturn(True)
+    when(minqlx.Plugin).is_vote_active().thenReturn(False)
+    when(minqlx).callvote(...).thenReturn(None)
+    when(minqlx).client_command(...).thenReturn(None)
+    return plugin
 
-    @pytest.mark.usefixtures("game_in_progress")
-    def test_thrufloors_on_calls_vote_and_accepts_it(self, monkeypatch):
-        plugin = custom_votes()
-        caller = fake_player(123, "Caller", team="red")
-        monkeypatch.setattr(plugin, "get_cvar", lambda _name, _kind: True)
-        when(minqlx.Plugin).is_vote_active().thenReturn(False)
-        callvote = Mock()
-        client_command = Mock()
-        monkeypatch.setattr(minqlx, "callvote", callvote)
-        monkeypatch.setattr(minqlx, "client_command", client_command)
 
-        result = plugin.handle_vote_called(caller, "THRUFLOORS", "on")
+@pytest.fixture(name="caller")
+def _caller():
+    return fake_player(123, "Caller", team="red")
 
-        assert result == minqlx.RET_STOP_ALL
-        callvote.assert_called_once_with("g_forceDmgThroughSurface 1", "Turn on damage through floors?")
-        client_command.assert_called_once_with(caller.id, "vote yes")
 
-    @pytest.mark.usefixtures("game_in_progress")
-    def test_thrufloors_invalid_args_explain_usage(self, monkeypatch):
-        plugin = custom_votes()
-        caller = fake_player(123, "Caller", team="red")
-        monkeypatch.setattr(plugin, "get_cvar", lambda _name, _kind: True)
-        when(minqlx.Plugin).is_vote_active().thenReturn(False)
+@pytest.fixture(name="target")
+def _target(plugin):
+    target = fake_player(456, "Target", team="red", _id=456)
+    when(plugin).find_target_player_or_list_alternatives(...).thenReturn(target)
+    return target
 
-        result = plugin.handle_vote_called(caller, "thrufloors", "maybe")
 
-        assert result == minqlx.RET_STOP_ALL
+@pytest.mark.usefixtures("game_in_progress")
+def test_thrufloors_on_calls_vote_and_accepts_it(plugin, caller):
+    result = plugin.handle_vote_called(caller, "THRUFLOORS", "on")
 
-    @pytest.mark.usefixtures("game_in_warmup")
-    def test_allready_starts_vote_during_warmup(self, monkeypatch):
-        plugin = custom_votes()
-        caller = fake_player(123, "Caller", team="red")
-        monkeypatch.setattr(plugin, "get_cvar", lambda _name, _kind: True)
-        when(minqlx.Plugin).is_vote_active().thenReturn(False)
-        callvote = Mock()
-        monkeypatch.setattr(minqlx, "callvote", callvote)
-        monkeypatch.setattr(minqlx, "client_command", Mock())
+    assert_that(result, equal_to(minqlx.RET_STOP_ALL))
+    verify(minqlx, times=1).callvote("g_forceDmgThroughSurface 1", "Turn on damage through floors?")
+    verify(minqlx, times=1).client_command(caller.id, "vote yes")
 
-        result = plugin.handle_vote_called(caller, "allready", "")
 
-        assert result == minqlx.RET_STOP_ALL
-        callvote.assert_called_once_with("qlx !allready", "Ready all players?")
+@pytest.mark.usefixtures("game_in_progress")
+def test_thrufloors_invalid_args_explain_usage(plugin, caller):
+    result = plugin.handle_vote_called(caller, "thrufloors", "maybe")
 
-    def test_unknown_vote_is_ignored(self, monkeypatch):
-        plugin = custom_votes()
-        caller = fake_player(123, "Caller", team="red")
-        monkeypatch.setattr(plugin, "get_cvar", lambda _name, _kind: True)
-        when(minqlx.Plugin).is_vote_active().thenReturn(False)
+    assert_that(result, equal_to(minqlx.RET_STOP_ALL))
 
-        assert plugin.handle_vote_called(caller, "unknown", "") == minqlx.RET_NONE
 
-    @pytest.mark.usefixtures("game_in_progress")
-    def test_spec_vote_puts_target_in_spectators(self, monkeypatch):
-        plugin = custom_votes()
-        caller = fake_player(123, "Caller", team="red")
-        target = SimpleNamespace(id=456, name="Target", team="red")
-        monkeypatch.setattr(plugin, "get_cvar", lambda _name, _kind: True)
-        monkeypatch.setattr(plugin, "find_target_player_or_list_alternatives", lambda _caller, _target: target)
-        when(minqlx.Plugin).is_vote_active().thenReturn(False)
-        callvote = Mock()
-        monkeypatch.setattr(minqlx, "callvote", callvote)
-        monkeypatch.setattr(minqlx, "client_command", Mock())
+@pytest.mark.usefixtures("game_in_warmup")
+def test_allready_starts_vote_during_warmup(plugin, caller):
+    result = plugin.handle_vote_called(caller, "allready", "")
 
-        assert plugin.handle_vote_called(caller, "spec", "Target") == minqlx.RET_STOP_ALL
-        callvote.assert_called_once_with("put 456 spec", "spec Target^7?")
+    assert_that(result, equal_to(minqlx.RET_STOP_ALL))
+    verify(minqlx, times=1).callvote("qlx !allready", "Ready all players?")
 
-    @pytest.mark.usefixtures("game_in_progress")
-    def test_mute_vote_calls_silence_command(self, monkeypatch):
-        plugin = custom_votes()
-        caller = fake_player(123, "Caller", team="red")
-        target = SimpleNamespace(id=456, name="Target", team="red")
-        monkeypatch.setattr(plugin, "get_cvar", lambda _name, _kind: True)
-        monkeypatch.setattr(plugin, "find_target_player_or_list_alternatives", lambda _caller, _target: target)
-        when(minqlx.Plugin).is_vote_active().thenReturn(False)
-        callvote = Mock()
-        monkeypatch.setattr(minqlx, "callvote", callvote)
-        monkeypatch.setattr(minqlx, "client_command", Mock())
 
-        assert plugin.handle_vote_called(caller, "mute", "Target") == minqlx.RET_STOP_ALL
-        assert callvote.call_count == 1
+def test_unknown_vote_is_ignored(plugin, caller):
+    assert_that(plugin.handle_vote_called(caller, "unknown", ""), equal_to(minqlx.RET_NONE))
 
-    @pytest.mark.usefixtures("game_in_progress")
-    def test_allready_rejects_active_match(self, monkeypatch):
-        plugin = custom_votes()
-        caller = fake_player(123, "Caller", team="red")
-        monkeypatch.setattr(plugin, "get_cvar", lambda _name, _kind: True)
-        when(minqlx.Plugin).is_vote_active().thenReturn(False)
 
-        assert plugin.handle_vote_called(caller, "allready", "") == minqlx.RET_STOP_ALL
+@pytest.mark.usefixtures("game_in_progress", "target")
+def test_spec_vote_puts_target_in_spectators(plugin, caller):
+    assert_that(plugin.handle_vote_called(caller, "spec", "Target"), equal_to(minqlx.RET_STOP_ALL))
+    verify(minqlx, times=1).callvote("put 456 spec", "spec Target^7?")
+
+
+@pytest.mark.usefixtures("game_in_progress", "target")
+def test_mute_vote_calls_silence_command(plugin, caller):
+    assert_that(plugin.handle_vote_called(caller, "mute", "Target"), equal_to(minqlx.RET_STOP_ALL))
+    verify(minqlx, times=1).callvote(...)
+
+
+@pytest.mark.usefixtures("game_in_progress")
+def test_allready_rejects_active_match(plugin, caller):
+    assert_that(plugin.handle_vote_called(caller, "allready", ""), equal_to(minqlx.RET_STOP_ALL))

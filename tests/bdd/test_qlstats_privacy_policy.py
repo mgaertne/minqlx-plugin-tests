@@ -1,6 +1,6 @@
 import pytest
 from minqlx_plugin_test import setup_cvars
-from mockito import any_, mock, verify
+from mockito import any_, mock, patch_dict, verify
 from pytest_bdd import given, parsers, scenarios, then
 from pytest_bdd import when as when_step
 
@@ -13,9 +13,8 @@ scenarios("features/qlstats_privacy_policy.feature")
 @pytest.fixture(name="player_info")
 def _player_info():
     player_info: dict[int, dict[str, str]] = {}
-    minqlx.Plugin._loaded_plugins["balance"] = mock({"player_info": player_info})
-    yield player_info
-    minqlx.Plugin._loaded_plugins.pop("balance", None)
+    patch_dict(minqlx.Plugin._loaded_plugins, {"balance": mock({"player_info": player_info})})
+    return player_info
 
 
 @given(

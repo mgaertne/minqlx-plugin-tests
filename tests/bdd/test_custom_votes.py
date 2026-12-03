@@ -1,4 +1,5 @@
-from minqlx_plugin_test import setup_cvar
+from hamcrest import assert_that, is_
+from minqlx_plugin_test import negated, setup_cvar
 from mockito import any_, verify, when2
 from pytest_bdd import given, parsers, scenarios, then
 from pytest_bdd import when as when_step
@@ -41,10 +42,10 @@ def _no_vote_is_started():
 @then("the plugin refuses the vote")
 def _plugin_refuses_vote(vote_called_result):
     _no_vote_is_started()
-    assert vote_called_result is False
+    assert_that(vote_called_result, is_(False))
 
 
 @then("the vote is left to the server")
 def _vote_is_left_to_server(vote_called_result):
     _no_vote_is_started()
-    assert vote_called_result is not False
+    assert_that(vote_called_result, negated(is_(False)))

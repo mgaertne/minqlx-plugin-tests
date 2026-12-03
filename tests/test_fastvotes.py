@@ -1,8 +1,7 @@
 import pytest
-from hamcrest import assert_that, equal_to, instance_of
+from hamcrest import assert_that, equal_to, instance_of, is_
 from minqlx_plugin_test import connected_players, fake_player, setup_cvars
-from mockito import spy2, unstub, verify, when2
-from mockito.matchers import any_
+from mockito import verify, when
 
 from fastvotes import (
     ParticipationFastVoteStrategy,
@@ -10,6 +9,10 @@ from fastvotes import (
     fastvotes,
 )
 from minqlx import Plugin
+
+
+def players_connected(count):
+    connected_players(*(fake_player(steam_id, f"Player{steam_id}") for steam_id in range(1, count + 1)))
 
 
 class TestFastVotes:
@@ -23,138 +26,96 @@ class TestFastVotes:
                 "qlx_fastvoteParticipationPercentage": "0.67",
             }
         )
-        spy2(Plugin.force_vote)
-        spy2(Plugin.current_vote_count)
+        when(Plugin).force_vote(...).thenReturn(None)
+        when(Plugin).is_vote_active().thenReturn(True)
 
         self.plugin = fastvotes()
-
-    # noinspection PyMethodMayBeStatic
-    def teardown_method(self):
-        unstub()
-
-    # noinspection PyMethodMayBeStatic
-    def setup_vote_in_progress(self):
-        spy2(Plugin.is_vote_active)
-        when2(Plugin.is_vote_active).thenReturn(True)
-
-    # noinspection PyMethodMayBeStatic
-    def current_vote_count_is(self, number_yes, number_no):
-        when2(Plugin.current_vote_count).thenReturn((number_yes, number_no))
+        self.voter = fake_player(123, "Any Player")
 
     def test_resolve_strategy_for_unknown_strategy(self):
         with pytest.raises(ValueError, match="unknown value"):
             self.plugin.resolve_strategy_for_fastvote("unknown")
 
-    def test_resolve_strategy_for_threshold(self):
-        strategy = self.plugin.resolve_strategy_for_fastvote("threshold")
-
+    @pytest.mark.parametrize(
+        "strategy,kind",
+        [("threshold", ThresholdFastVoteStrategy), ("participation", ParticipationFastVoteStrategy)],
+    )
+    def test_resolve_strategy(self, strategy, kind):
         # noinspection PyTypeChecker
-        assert_that(strategy, instance_of(ThresholdFastVoteStrategy))
+        assert_that(self.plugin.resolve_strategy_for_fastvote(strategy), instance_of(kind))
 
-    def test_resolve_strategy_for_participation(self):
-        strategy = self.plugin.resolve_strategy_for_fastvote("participation")
-
-        # noinspection PyTypeChecker
-        assert_that(strategy, instance_of(ParticipationFastVoteStrategy))
-
-    def test_handle_vote_map_vote_called_tracks_votes(self):
+    @pytest.mark.parametrize(
+        "vote,args,tracked",
+        [("map", "thunderstruck", True), ("mAP", "theatreofpain", True), ("kick", "Fake Player", False)],
+    )
+    def test_handle_vote_tracks_configured_vote_types_only(self, vote, args, tracked):
         self.plugin.track_vote = False
 
-        self.plugin.handle_vote(fake_player(123, "Any Player"), "map", "thunderstruck")
+        self.plugin.handle_vote(self.voter, vote, args)
 
-        assert_that(self.plugin.track_vote, equal_to(True))
-
-    def test_handle_vote_map_vote_called_with_mixed_cases(self):
-        self.plugin.track_vote = False
-
-        self.plugin.handle_vote(fake_player(123, "Any Player"), "mAP", "theatreofpain")
-
-        assert_that(self.plugin.track_vote, equal_to(True))
-
-    def test_handle_vote_kick_player_equal_tonot_tracked(self):
-        self.plugin.track_vote = False
-
-        self.plugin.handle_vote(fake_player(123, "Any Player"), "kick", "Fake Player")
-
-        assert_that(self.plugin.track_vote, equal_to(False))
+        assert_that(self.plugin.track_vote, is_(tracked))
 
     def test_handle_vote_ended_resets_tracking(self):
         self.plugin.track_vote = True
 
         self.plugin.handle_vote_ended((3, 2), "map", "campgrounds", True)
 
-        assert_that(self.plugin.track_vote, equal_to(False))
+        assert_that(self.plugin.track_vote, is_(False))
 
     def test_process_vote_with_no_active_vote_running(self):
-        when2(Plugin.is_vote_active).thenReturn(False)
+        when(Plugin).is_vote_active().thenReturn(False)
         self.plugin.track_vote = True
 
-        self.plugin.process_vote(fake_player(123, "Any Player"), True)
+        self.plugin.process_vote(self.voter, True)
 
-        assert_that(self.plugin.track_vote, equal_to(False))
-        verify(Plugin, times=0).force_vote(any_)
+        assert_that(self.plugin.track_vote, is_(False))
+        verify(Plugin, times=0).force_vote(...)
 
     def test_process_vote_player_votes_on_an_untracked_vote(self):
-        self.setup_vote_in_progress()
         self.plugin.track_vote = False
-        self.current_vote_count_is(1, 5)
+        when(Plugin).current_vote_count().thenReturn((1, 5))
 
-        self.plugin.process_vote(fake_player(123, "Any Player"), False)
+        self.plugin.process_vote(self.voter, False)
 
-        assert_that(self.plugin.track_vote, equal_to(False))
-        verify(Plugin, times=0).force_vote(any_)
+        assert_that(self.plugin.track_vote, is_(False))
+        verify(Plugin, times=0).force_vote(...)
 
     def test_process_vote_current_vote_count_not_available(self):
-        self.setup_vote_in_progress()
         self.plugin.track_vote = True
-        when2(Plugin.current_vote_count).thenReturn(None)
+        when(Plugin).current_vote_count().thenReturn(None)
 
-        self.plugin.process_vote(fake_player(123, "Any Player"), False)
+        self.plugin.process_vote(self.voter, False)
 
-        assert_that(self.plugin.track_vote, equal_to(True))
-        verify(Plugin, times=0).force_vote(any_)
+        assert_that(self.plugin.track_vote, is_(True))
+        verify(Plugin, times=0).force_vote(...)
 
-    def test_process_vote_threshold_player_votes_yes_total_vote_count_does_not_meet_threshold(
-        self,
-    ):
-        self.setup_vote_in_progress()
+    @pytest.mark.parametrize(
+        "vote_count,vote_yes",
+        [((1, 2), True), ((1, 2), False)],
+        ids=["yes vote", "no vote"],
+    )
+    def test_process_vote_below_threshold_keeps_vote_running(self, vote_count, vote_yes):
         self.plugin.track_vote = True
-        self.current_vote_count_is(1, 2)
+        when(Plugin).current_vote_count().thenReturn(vote_count)
 
-        self.plugin.process_vote(fake_player(123, "Any Player"), True)
+        self.plugin.process_vote(self.voter, vote_yes)
 
-        assert_that(self.plugin.track_vote, equal_to(True))
-        verify(Plugin, times=0).force_vote(any_)
+        assert_that(self.plugin.track_vote, is_(True))
+        verify(Plugin, times=0).force_vote(...)
 
-    def test_process_vote_threshold_player_votes_yes_and_hits_vote_threshold(self):
-        self.setup_vote_in_progress()
+    @pytest.mark.parametrize(
+        "vote_count,vote_yes",
+        [((6, 1), True), ((1, 5), False)],
+        ids=["passes", "fails"],
+    )
+    def test_process_vote_hitting_threshold_forces_the_result(self, vote_count, vote_yes):
         self.plugin.track_vote = True
-        self.current_vote_count_is(6, 1)
+        when(Plugin).current_vote_count().thenReturn(vote_count)
 
-        self.plugin.process_vote(fake_player(123, "Any Player"), True)
+        self.plugin.process_vote(self.voter, vote_yes)
 
-        assert_that(self.plugin.track_vote, equal_to(False))
-        verify(Plugin).force_vote(True)
-
-    def test_process_vote_threshold_player_votes_no_and_does_not_meet_threashold(self):
-        self.setup_vote_in_progress()
-        self.plugin.track_vote = True
-        self.current_vote_count_is(1, 2)
-
-        self.plugin.process_vote(fake_player(123, "Any Player"), False)
-
-        assert_that(self.plugin.track_vote, equal_to(True))
-        verify(Plugin, times=0).force_vote(any_)
-
-    def test_process_vote_threshold_player_votes_no_and_hits_vote_threshold(self):
-        self.setup_vote_in_progress()
-        self.plugin.track_vote = True
-        self.current_vote_count_is(1, 5)
-
-        self.plugin.process_vote(fake_player(123, "Any Player"), False)
-
-        assert_that(self.plugin.track_vote, equal_to(False))
-        verify(Plugin).force_vote(False)
+        assert_that(self.plugin.track_vote, is_(False))
+        verify(Plugin, times=1).force_vote(vote_yes)
 
 
 class TestParticipationFastVoteStrategy:
@@ -162,42 +123,12 @@ class TestParticipationFastVoteStrategy:
         setup_cvars({"qlx_fastvoteParticipationPercentage": "0.67"})
         self.strategy = ParticipationFastVoteStrategy()
 
-        connected_players(
-            fake_player(123, "Player1"),
-            fake_player(456, "Player2"),
-            fake_player(789, "Player3"),
-            fake_player(321, "Player4"),
-            fake_player(654, "Player5"),
-            fake_player(987, "Player6"),
-        )
+    @pytest.mark.parametrize(
+        "players,yes_votes,no_votes,result",
+        [(6, 3, 1, None), (6, 4, 1, True), (6, 1, 4, False), (8, 3, 3, None)],
+        ids=["threshold not met", "met for pass", "met for fail", "draw"],
+    )
+    def test_evaluate_votes(self, players, yes_votes, no_votes, result):
+        players_connected(players)
 
-    def test_evaluate_participation_vote_threshold_not_met(self):
-        result = self.strategy.evaluate_votes(3, 1)
-
-        assert_that(result, equal_to(None))
-
-    def test_evaluate_participation_vote_threshold_met_for_pass(self):
-        result = self.strategy.evaluate_votes(4, 1)
-
-        assert_that(result, equal_to(True))
-
-    def test_evaluate_participation_vote_threshold_met_for_fail(self):
-        result = self.strategy.evaluate_votes(1, 4)
-
-        assert_that(result, equal_to(False))
-
-    def test_evaluate_participation_vote_vote_draw(self):
-        connected_players(
-            fake_player(123, "Player1"),
-            fake_player(456, "Player2"),
-            fake_player(789, "Player3"),
-            fake_player(321, "Player4"),
-            fake_player(654, "Player5"),
-            fake_player(987, "Player6"),
-            fake_player(135, "Player7"),
-            fake_player(246, "Player8"),
-        )
-
-        result = self.strategy.evaluate_votes(3, 3)
-
-        assert_that(result, equal_to(None))
+        assert_that(self.strategy.evaluate_votes(yes_votes, no_votes), equal_to(result))

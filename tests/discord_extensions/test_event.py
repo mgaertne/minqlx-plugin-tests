@@ -1,6 +1,5 @@
 import threading
 from datetime import datetime, timedelta, timezone
-from unittest.mock import AsyncMock
 
 import pytest
 
@@ -13,40 +12,41 @@ from discord import (
     PrivacyLevel,
     ScheduledEvent,
 )
-from hamcrest import assert_that, equal_to, has_entries
-from minqlx_plugin_test import connected_players, fake_player, setup_cvars
+from minqlx_plugin_test import connected_players, fake_player, resolving, setup_cvars
 
 # noinspection PyProtectedMember
-from mockito import any_, mock, spy2, unstub, verify, when2
+from mockito import KWARGS, mock, verify, when, when2
 
 from discord_extensions import event
 from minqlx import Plugin
 
 
 class TestEvent:
+    @pytest.fixture(name="created_event")
+    def _created_event(self):
+        created_event = mock(spec=ScheduledEvent)
+        when(created_event).start(...).thenAnswer(resolving())
+        return created_event
+
     @pytest.fixture(name="mocked_guild")
-    def _guild(self, bot):
+    def _guild(self, bot, created_event):
         guild = mock(spec=Guild)
         guild.scheduled_events = []
-        guild.create_scheduled_event = AsyncMock()
+        when(guild).create_scheduled_event(...).thenAnswer(resolving(created_event))
         bot.guilds = [guild]
 
-        yield guild
-
-        unstub(guild)
+        return guild
 
     @pytest.fixture(name="mocked_active_event")
     def _event(self):
         mocked_event = mock(spec=ScheduledEvent)
         mocked_event.end_time = datetime.now(timezone.utc) + timedelta(hours=5)
-        mocked_event.end = AsyncMock()
-        mocked_event.delete = AsyncMock()
+        when(mocked_event).end(...).thenAnswer(resolving())
+        when(mocked_event).delete(...).thenAnswer(resolving())
         mocked_event.name = "event name"
         mocked_event.status = EventStatus.active
 
-        yield mocked_event
-
-        unstub(mocked_event)
+        return mocked_event
 
     # noinspection PyMethodMayBeStatic
     def setup_method(self):
@@ -57,26 +57,18 @@ class TestEvent:
             }
         )
 
-    # noinspection PyMethodMayBeStatic
-    def teardown_method(self):
-        unstub()
-
     @pytest.mark.asyncio
-    async def test_create_and_start_event_is_created_and_started(self, bot, mocked_guild):
+    async def test_create_and_start_event_is_created_and_started(self, bot, mocked_guild, created_event):
         await event.create_and_start_event(bot)
 
-        mocked_guild.create_scheduled_event.assert_awaited_once()
-        assert_that(
-            mocked_guild.create_scheduled_event.await_args.kwargs,
-            has_entries(
-                {
-                    "name": "event name",
-                    "privacy_level": PrivacyLevel.guild_only,
-                    "entity_type": EntityType.external,
-                    "location": "event location",
-                }
-            ),
+        verify(mocked_guild, times=1).create_scheduled_event(
+            name="event name",
+            privacy_level=PrivacyLevel.guild_only,
+            entity_type=EntityType.external,
+            location="event location",
+            **KWARGS,
         )
+        verify(created_event, times=1).start()
 
     @pytest.mark.asyncio
     async def test_create_and_start_event_when_event_already_started(self, bot, mocked_guild, mocked_active_event):
@@ -84,7 +76,7 @@ class TestEvent:
 
         await event.create_and_start_event(bot)
 
-        mocked_guild.create_scheduled_event.assert_not_awaited()
+        verify(mocked_guild, times=0).create_scheduled_event(...)
 
     @pytest.mark.asyncio
     async def test_create_and_start_event_deletes_duplicate_active_events(self, bot, mocked_guild, mocked_active_event):
@@ -92,14 +84,14 @@ class TestEvent:
         duplicate_event.end_time = datetime.now(timezone.utc) + timedelta(hours=1)
         duplicate_event.status = EventStatus.active
         duplicate_event.name = "duplicate event name"
-        duplicate_event.delete = AsyncMock()
+        when(duplicate_event).delete(...).thenAnswer(resolving())
         mocked_guild.scheduled_events.extend((mocked_active_event, duplicate_event))
 
         await event.create_and_start_event(bot)
 
-        mocked_active_event.delete.assert_not_awaited()
-        duplicate_event.delete.assert_awaited_once()
-        mocked_guild.create_scheduled_event.assert_not_awaited()
+        verify(mocked_active_event, times=0).delete(...)
+        verify(duplicate_event, times=1).delete(...)
+        verify(mocked_guild, times=0).create_scheduled_event(...)
 
     @pytest.mark.asyncio
     async def test_create_and_start_event_with_existing_event_that_did_not_start_yet(
@@ -110,8 +102,8 @@ class TestEvent:
 
         await event.create_and_start_event(bot)
 
-        mocked_active_event.delete.assert_not_awaited()
-        mocked_guild.create_scheduled_event.assert_awaited_once()
+        verify(mocked_active_event, times=0).delete(...)
+        verify(mocked_guild, times=1).create_scheduled_event(...)
 
     @pytest.mark.asyncio
     async def test_create_and_start_event_event_misconfigured_event_name_cvar(self, bot, mocked_guild):
@@ -120,7 +112,7 @@ class TestEvent:
 
         await event.create_and_start_event(bot)
 
-        mocked_guild.create_scheduled_event.assert_not_awaited()
+        verify(mocked_guild, times=0).create_scheduled_event(...)
 
     @pytest.mark.asyncio
     async def test_create_and_start_event_event_misconfigured_event_location_cvar(self, bot, mocked_guild):
@@ -129,7 +121,7 @@ class TestEvent:
 
         await event.create_and_start_event(bot)
 
-        mocked_guild.create_scheduled_event.assert_not_awaited()
+        verify(mocked_guild, times=0).create_scheduled_event(...)
 
     @pytest.mark.asyncio
     async def test_end_event_ends_active_event_that_matches(self, bot, mocked_guild, mocked_active_event):
@@ -137,7 +129,7 @@ class TestEvent:
 
         await event.end_event(bot)
 
-        mocked_active_event.end.assert_awaited_once()
+        verify(mocked_active_event, times=1).end(...)
 
     @pytest.mark.asyncio
     async def test_end_event_does_not_end_active_event_that_does_not_match(
@@ -148,7 +140,7 @@ class TestEvent:
 
         await event.end_event(bot)
 
-        mocked_active_event.end.assert_not_awaited()
+        verify(mocked_active_event, times=0).end(...)
 
     @pytest.mark.asyncio
     async def test_end_event_does_not_end_inactive_event(self, bot, mocked_guild, mocked_active_event):
@@ -157,7 +149,7 @@ class TestEvent:
 
         await event.end_event(bot)
 
-        mocked_active_event.end.assert_not_awaited()
+        verify(mocked_active_event, times=0).end(...)
 
     @pytest.mark.asyncio
     async def test_end_event_with_non_configured_event_name(self, bot, mocked_guild, mocked_active_event):
@@ -166,48 +158,42 @@ class TestEvent:
 
         await event.end_event(bot)
 
-        mocked_active_event.end.assert_not_awaited()
+        verify(mocked_active_event, times=0).end(...)
 
     @pytest.mark.asyncio
     async def test_check_playing_activity_with_no_players_connected_ends_events(self, bot):
-        event.end_event = AsyncMock()
+        when(event).end_event(...).thenAnswer(resolving())
         connected_players()
 
         event.check_playing_activity(bot)
 
-        event.end_event.assert_called_once_with(bot)
+        verify(event, times=1).end_event(bot)
 
     @pytest.mark.asyncio
     async def test_check_playing_activity_creates_and_starts_event_when_player_connected(self, bot):
-        event.create_and_start_event = AsyncMock()
+        when(event).create_and_start_event(...).thenAnswer(resolving())
         connected_players(fake_player(1, "Dummy Player"))
 
         event.check_playing_activity(bot)
 
-        event.create_and_start_event.assert_called_once_with(bot)
+        verify(event, times=1).create_and_start_event(bot)
 
     @pytest.mark.asyncio
     async def test_bot_setup_called_with_wrong_intentions(self, bot):
         bot.intents = mock(spec=Intents)
         bot.intents.guild_scheduled_events = False
-        with pytest.raises(ValueError) as exception:
+        with pytest.raises(ValueError, match="client needs guild_scheduled_events for this extension"):
             await event.setup(bot)
-            assert_that(
-                exception.value,
-                equal_to("client needs guild_scheduled_events for this extension"),
-            )
 
     @pytest.mark.asyncio
     async def test_bot_setup_called_with_right_intentions(self, bot):
-        threading_mock = mock(spec=threading.Thread)
-        threading_mock.start = mock()
-        spy2(threading.Thread)
-        when2(threading.Thread, target=any_).thenReturn(threading_mock)
+        thread = mock(spec=threading.Thread)
+        when(thread).start().thenReturn(None)
+        when(threading).Thread(target=event.run_schedule).thenReturn(thread)
 
         bot.intents = mock(spec=Intents)
         bot.intents.guild_scheduled_events = True
 
         await event.setup(bot)
 
-        verify(threading).Thread(target=event.run_schedule)
-        verify(threading_mock.start).__call__()
+        verify(thread, times=1).start()

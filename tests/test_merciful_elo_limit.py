@@ -10,12 +10,14 @@ from hamcrest import assert_that, equal_to
 from minqlx_plugin_test import (
     assert_plugin_sent_to_console,
     connected_players,
+    editable_game,
     fake_player,
+    has_member,
     setup_cvars,
     stand_in,
+    use_database,
 )
-from mockito import mock, patch, spy2, unstub, verify, when
-from mockito.matchers import any_, matches
+from mockito import any_, matches, mock, patch, patch_attr, patch_dict, spy2, verify, when
 from requests import RequestException, Response
 
 import minqlx
@@ -40,24 +42,19 @@ class ThreadContextManager:
 class TestMercifulEloLimit:
     @pytest.fixture(name="merciful_db")
     def merciful_db(self):
-        self.plugin.database = redis.Redis  # type: ignore
         db = mock(spec=redis.Redis)
-        self.plugin._db_instance = db
+        use_database(self.plugin, db, redis.Redis)
 
         when(db).__getitem__(any_).thenReturn("42")
         when(db).exists(any_).thenReturn(False)
         when(db).zremrangebyscore(any_, any_, any_).thenReturn(None)
         when(db).zadd(any_, any_, any_).thenReturn(None)
 
-        yield db
-        unstub()
+        return db
 
     @pytest.fixture(name="chat_channel")
     def chat_channel(self, mock_channel):
-        original_chat_channel = minqlx.CHAT_CHANNEL
-        minqlx.CHAT_CHANNEL = mock_channel
-        yield
-        minqlx.CHAT_CHANNEL = original_chat_channel
+        patch_attr(minqlx, "CHAT_CHANNEL", mock_channel)
 
     def setup_method(self):
         setup_cvars(
@@ -72,36 +69,20 @@ class TestMercifulEloLimit:
         self.plugin = merciful_elo_limit()
         when(self.plugin).remove_thread(any_).thenReturn(None)
 
-    def teardown_method(self):
-        if "mybalance" in self.plugin._loaded_plugins:
-            del minqlx.Plugin._loaded_plugins["mybalance"]
-        if "balance" in self.plugin._loaded_plugins:
-            del minqlx.Plugin._loaded_plugins["balance"]
-        if "balancetwo" in self.plugin._loaded_plugins:
-            del minqlx.Plugin._loaded_plugins["balancetwo"]
-        unstub()
-
     def setup_balance_ratings(self, player_elos):
-        gametype = None
-        if len(player_elos) > 0:
-            gametype = self.plugin.game.type_short  # type: ignore
-        ratings = {}
-        for player, elo in player_elos:
-            ratings[player.steam_id] = {gametype: {"elo": elo}}
-        minqlx.Plugin._loaded_plugins["balance"] = mock({"ratings": ratings})
+        gametype = editable_game().type_short if player_elos else None
+        ratings = {player.steam_id: {gametype: {"elo": elo}} for player, elo in player_elos}
+        patch_dict(Plugin._loaded_plugins, {"balance": mock({"ratings": ratings})})
 
     # noinspection PyMethodMayBeStatic
     def setup_no_balance_plugin(self):
-        if "balance" in minqlx.Plugin._loaded_plugins:
-            del minqlx.Plugin._loaded_plugins["balance"]
-        if "balancetwo" in minqlx.Plugin._loaded_plugins:
-            del minqlx.Plugin._loaded_plugins["balancetwo"]
+        patch_dict(Plugin._loaded_plugins, remove={"balance", "balancetwo"})
 
     # noinspection PyMethodMayBeStatic
     def setup_exception_list(self, plugin, players):
         balance_plugin = mock(Plugin)
         balance_plugin.exceptions = [player.steam_id for player in players]
-        minqlx.Plugin._loaded_plugins[plugin] = balance_plugin
+        patch_dict(Plugin._loaded_plugins, {plugin: balance_plugin})
 
     @pytest.mark.usefixtures("game_in_progress")
     def test_handle_map_change_resets_tracked_player_ids(self):
@@ -547,7 +528,7 @@ class TestMercifulEloLimit:
 
         self.plugin.handle_round_start(1)
 
-        assert player2.steam_id in self.plugin.tracked_player_sids
+        assert_that(self.plugin.tracked_player_sids, has_member(player2.steam_id))
 
     @pytest.mark.usefixtures("game_in_progress")
     def test_handle_round_start_resets_above_games_for_low_elo_player(self, merciful_db):
@@ -796,8 +777,7 @@ class TestConnectThread:
         response.text = ""
         spy2(requests.Session.get)
         when(requests.Session).get(...).thenReturn(response)
-        yield response
-        unstub(response)
+        return response
 
     @pytest.fixture(name="mocked_logger")
     def mocked_logger(self):
@@ -805,15 +785,10 @@ class TestConnectThread:
         mocked_logger = mock(logging.Logger)
         when(minqlx).get_logger("merciful_elo_limit").thenReturn(mocked_logger)
         when(mocked_logger).debug(any_).thenReturn(None)
-        yield mocked_logger
-        unstub(mocked_logger)
+        return mocked_logger
 
     def setup_method(self):
         self.connect_thread = ConnectThread(123, "elo")
-
-    # noinspection PyMethodMayBeStatic
-    def teardown_method(self):
-        unstub()
 
     def test_elo_for_when_result_is_not_parsed_yet(self):
         return_code = self.connect_thread.elo_for("ca")

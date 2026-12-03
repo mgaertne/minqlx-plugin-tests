@@ -1,4 +1,5 @@
 import pytest
+from hamcrest import assert_that, equal_to, none
 from minqlx_plugin_test import (
     connected_players,
     fake_player,
@@ -56,41 +57,41 @@ def handler_of(plugin, name):
 def test_hooks_are_registered_with_their_priority(plugin):
     event, _, priority = plugin.hooks[0]
 
-    assert (event, priority) == ("round_end", minqlx.PRI_LOW)
+    assert_that((event, priority), equal_to(("round_end", minqlx.PRI_LOW)))
 
 
 def test_command_parses_arguments(plugin):
     handler_of(plugin, "add")(fake_player(1, "A"), ["!add", "+5", "bob", "ignored"], mocked_channel())
 
-    assert plugin.calls == [(5, "bob")]
+    assert_that(plugin.calls, equal_to([(5, "bob")]))
 
 
 def test_command_leaves_optional_arguments_at_their_defaults(plugin):
     handler_of(plugin, "add")(fake_player(1, "A"), ["!add", "7"], mocked_channel())
 
-    assert plugin.calls == [(7, "nobody")]
+    assert_that(plugin.calls, equal_to([(7, "nobody")]))
 
 
 @pytest.mark.parametrize("words", [[], ["5.0"], ["abc"], ["9223372036854775808"], ["1_0"]])
 def test_command_returns_usage_for_unparsable_integers(plugin, words):
     result = handler_of(plugin, "add")(fake_player(1, "A"), ["!add", *words], mocked_channel())
 
-    assert result == minqlx.RET_USAGE
-    assert plugin.calls == []
+    assert_that(result, equal_to(minqlx.RET_USAGE))
+    assert_that(plugin.calls, equal_to([]))
 
 
 @pytest.mark.parametrize(("word", "expected"), [("1.5", 1.5), (".5", 0.5), ("-2e2", -200.0), ("+3", 3.0)])
 def test_command_parses_floats(plugin, word, expected):
     handler_of(plugin, "ratio")(fake_player(1, "A"), ["!ratio", word], mocked_channel())
 
-    assert plugin.calls == [expected]
+    assert_that(plugin.calls, equal_to([expected]))
 
 
 @pytest.mark.parametrize("word", ["nan", "inf", "1_0", "1e999"])
 def test_command_rejects_non_finite_or_foreign_floats(plugin, word):
     result = handler_of(plugin, "ratio")(fake_player(1, "A"), ["!ratio", word], mocked_channel())
 
-    assert result == minqlx.RET_USAGE
+    assert_that(result, equal_to(minqlx.RET_USAGE))
 
 
 def test_command_resolves_players_and_reports_unknown_ones(plugin):
@@ -99,21 +100,23 @@ def test_command_resolves_players_and_reports_unknown_ones(plugin):
     when2(minqlx.Plugin.player, "Target").thenReturn(target)
     channel = mocked_channel()
 
-    assert handler_of(plugin, "kickit")(fake_player(1, "A"), ["!kickit", "Target"], channel) is None
-    assert handler_of(plugin, "kickit")(fake_player(1, "A"), ["!kickit", "Nobody"], channel) == minqlx.RET_USAGE
-    assert plugin.calls == [target]
+    assert_that(handler_of(plugin, "kickit")(fake_player(1, "A"), ["!kickit", "Target"], channel), none())
+    assert_that(
+        handler_of(plugin, "kickit")(fake_player(1, "A"), ["!kickit", "Nobody"], channel), equal_to(minqlx.RET_USAGE)
+    )
+    assert_that(plugin.calls, equal_to([target]))
 
 
 def test_usage_is_built_from_parameter_names(plugin):
     usages = {command.name[0]: command.usage for command in plugin.commands}
 
-    assert usages == {"add": "<amount> [name]", "ratio": "<value>", "kickit": "<target>", "ingame": ""}
+    assert_that(usages, equal_to({"add": "<amount> [name]", "ratio": "<value>", "kickit": "<target>", "ingame": ""}))
 
 
 def test_game_command_runs_in_the_required_state(plugin, game_in_progress):
     handler_of(plugin, "ingame")(fake_player(1, "A"), ["!ingame"], mocked_channel())
 
-    assert plugin.calls == ["ingame"]
+    assert_that(plugin.calls, equal_to(["ingame"]))
 
 
 def test_game_command_replies_the_message_in_the_wrong_state(plugin, game_in_warmup):
@@ -121,8 +124,8 @@ def test_game_command_replies_the_message_in_the_wrong_state(plugin, game_in_war
 
     result = handler_of(plugin, "ingame")(fake_player(1, "A"), ["!ingame"], channel)
 
-    assert result is None
-    assert plugin.calls == []
+    assert_that(result, none())
+    assert_that(plugin.calls, equal_to([]))
     verify(channel).reply("not now")
 
 
@@ -131,20 +134,20 @@ def test_game_command_stays_silent_without_a_game(plugin, no_minqlx_game):
 
     handler_of(plugin, "ingame")(fake_player(1, "A"), ["!ingame"], channel)
 
-    assert plugin.calls == []
+    assert_that(plugin.calls, equal_to([]))
 
 
 def test_game_hook_returns_none_instead_of_stopping_in_the_wrong_state(plugin, game_in_progress):
     _, handler, _ = plugin.hooks[0]
 
-    assert handler({}) is None
-    assert plugin.calls == []
+    assert_that(handler({}), none())
+    assert_that(plugin.calls, equal_to([]))
 
 
 def test_game_hook_runs_in_one_of_its_states(plugin, game_in_countdown):
     _, handler, _ = plugin.hooks[0]
 
-    assert handler({}) == minqlx.RET_STOP
+    assert_that(handler({}), equal_to(minqlx.RET_STOP))
 
 
 @pytest.mark.parametrize(
@@ -183,15 +186,15 @@ class GuardedPlugin(shinqlx.Plugin):
 def test_game_guards_methods_without_registration(game_in_warmup):
     guarded = GuardedPlugin()
 
-    assert guarded.on_event(fake_player(1, "A"), "text") is None
-    assert GuardedPlugin.on_event(guarded, fake_player(1, "A"), "text") is None
-    assert guarded.calls == []
+    assert_that(guarded.on_event(fake_player(1, "A"), "text"), none())
+    assert_that(GuardedPlugin.on_event(guarded, fake_player(1, "A"), "text"), none())
+    assert_that(guarded.calls, equal_to([]))
 
 
 def test_game_lets_directly_called_methods_run_in_the_right_state(game_in_progress):
     guarded = GuardedPlugin()
 
-    assert guarded.on_event(fake_player(1, "A"), "text") == "ran"
+    assert_that(guarded.on_event(fake_player(1, "A"), "text"), equal_to("ran"))
 
 
 def test_game_replies_only_when_called_like_a_command(game_in_warmup):
@@ -212,7 +215,7 @@ def test_game_guard_wins_over_argument_parsing(game_in_warmup):
 
     result = handler_of(guarded, "guarded")(fake_player(1, "A"), ["!guarded", "abc"], channel)
 
-    assert result is None
+    assert_that(result, none())
     verify(channel).reply("not now")
 
 
@@ -253,4 +256,4 @@ def test_command_rejects_methods_that_cannot_take_the_parsed_arguments():
 def test_collection_cvars_are_stripped_and_empty_values_give_empty_collections(value, kind, expected):
     setup_cvar("qlx_values", value)
 
-    assert shinqlx.Plugin.get_cvar("qlx_values", kind) == expected
+    assert_that(shinqlx.Plugin.get_cvar("qlx_values", kind), equal_to(expected))

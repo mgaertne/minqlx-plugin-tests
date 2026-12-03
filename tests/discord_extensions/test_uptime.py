@@ -1,62 +1,55 @@
 from datetime import datetime, timedelta
-from types import SimpleNamespace
-from unittest.mock import AsyncMock, Mock
 
 import pytest
+from hamcrest import assert_that, contains_string, equal_to
+from minqlx_plugin_test import resolving
+from mockito import captor, mock, patch_attr, verify, when
 
 import discord_extensions.uptime as uptime_extension
 from minqlx import Plugin
 
+NOW = datetime(2025, 1, 1, 12, 0, 0)
+
+
+@pytest.fixture(name="system")
+def _system():
+    clock = mock()
+    when(clock).now().thenReturn(NOW)
+    when(clock).fromtimestamp(...).thenAnswer(lambda timestamp: NOW - timedelta(seconds=timestamp))
+    patch_attr(uptime_extension, "datetime", mock({"datetime": clock}))
+    process = mock()
+    when(process).create_time().thenReturn(1800)
+    when(uptime_extension.psutil).Process(...).thenReturn(process)
+    when(uptime_extension.psutil).boot_time().thenReturn(3600)
+    when(uptime_extension.os).getpid().thenReturn(42)
+    when(uptime_extension.distro).lsb_release_info().thenReturn({"description": "Test OS"})
+    when(uptime_extension.platform).python_version().thenReturn("3.test")
+    when(Plugin).get_cvar(...).thenReturn("Test Server")
+
 
 @pytest.mark.asyncio
-async def test_uptime_sends_embed_with_system_and_server_uptimes(monkeypatch):
-    now = datetime(2025, 1, 1, 12, 0, 0)
-
-    class FixedDateTime:
-        @staticmethod
-        def now():
-            return now
-
-        @staticmethod
-        def fromtimestamp(timestamp):
-            return now - timedelta(seconds=timestamp)
-
-    process = Mock(create_time=Mock(return_value=1800))
-    monkeypatch.setattr(uptime_extension.datetime, "datetime", FixedDateTime)
-    monkeypatch.setattr(uptime_extension.distro, "lsb_release_info", lambda: {"description": "Test OS"})
-    monkeypatch.setattr(uptime_extension.psutil, "boot_time", lambda: 3600)
-    monkeypatch.setattr(uptime_extension.psutil, "Process", lambda _pid: process)
-    monkeypatch.setattr(uptime_extension.os, "getpid", lambda: 42)
-    monkeypatch.setattr(uptime_extension.platform, "python_version", lambda: "3.test")
-    monkeypatch.setattr(uptime_extension.humanize, "precisedelta", lambda delta, **_kwargs: str(delta))
-    monkeypatch.setattr(Plugin, "get_cvar", lambda _name: "Test Server")
-    interaction = SimpleNamespace(response=SimpleNamespace(send_message=AsyncMock()))
-
+@pytest.mark.usefixtures("system")
+async def test_uptime_sends_embed_with_system_and_server_uptimes(interaction):
     await uptime_extension._uptime(interaction)
 
-    interaction.response.send_message.assert_awaited_once()
-    embed = interaction.response.send_message.await_args.kwargs["embed"]
-    assert embed.title == "Test Server"
-    assert "Test OS" in embed.description
-    assert "Python 3.test" in embed.description
-    assert interaction.response.send_message.await_args.kwargs["ephemeral"] is True
+    embed = captor()
+    verify(interaction.response, times=1).send_message(embed=embed, ephemeral=True)
+    assert_that(embed.value.title, equal_to("Test Server"))
+    assert_that(embed.value.description, contains_string("Test OS"))
+    assert_that(embed.value.description, contains_string("Python 3.test"))
 
 
 @pytest.mark.asyncio
-async def test_context_menu_calls_uptime(monkeypatch):
-    send_uptime = AsyncMock()
-    monkeypatch.setattr(uptime_extension, "_uptime", send_uptime)
-    interaction = Mock()
+async def test_context_menu_calls_uptime(interaction):
+    when(uptime_extension)._uptime(...).thenAnswer(resolving())
 
-    await uptime_extension.uptime.callback(interaction, Mock())
+    await uptime_extension.uptime.callback(interaction, mock())
 
-    send_uptime.assert_awaited_once_with(interaction)
+    verify(uptime_extension, times=1)._uptime(interaction)
 
 
 @pytest.mark.asyncio
-async def test_setup_registers_context_menu():
-    bot = SimpleNamespace(tree=SimpleNamespace(add_command=Mock()))
-
+async def test_setup_registers_context_menu(bot):
     await uptime_extension.setup(bot)
 
-    bot.tree.add_command.assert_called_once_with(uptime_extension.uptime)
+    verify(bot.tree, times=1).add_command(uptime_extension.uptime)

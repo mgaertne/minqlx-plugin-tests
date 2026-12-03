@@ -1,5 +1,3 @@
-from unittest.mock import AsyncMock
-
 import pytest
 
 # noinspection PyPackageRequirements
@@ -9,7 +7,7 @@ from discord import Message
 from discord.abc import GuildChannel
 from hamcrest import assert_that, equal_to, matches_regexp
 from minqlx_plugin_test import connected_players, fake_player, setup_cvars
-from mockito import mock, unstub, when
+from mockito import any_, mock, verify, when
 
 from discord_extensions import status
 from discord_extensions.status import Status
@@ -19,23 +17,18 @@ class TestStatus:
     @pytest.fixture(autouse=True)
     def relay_channel(self, bot):
         channel = mock(spec=GuildChannel)
-        channel.name = "DiscordRelayChannel"
 
         channel.id = 1234
-        channel.edit = AsyncMock()
         when(bot).get_channel(channel.id).thenReturn(channel)
-        yield channel
-        unstub(channel)
+        return channel
 
     @pytest.fixture(autouse=True)
     def triggered_channel(self, bot):
         channel = mock(spec=GuildChannel)
         channel.id = 5678
         channel.topic = "dummy text | kept suffix"
-        channel.edit = AsyncMock()
         when(bot).get_channel(channel.id).thenReturn(channel)
-        yield channel
-        unstub(channel)
+        return channel
 
     # noinspection PyMethodMayBeStatic
     def setup_method(self):
@@ -58,50 +51,23 @@ class TestStatus:
 
         assert_that(game_info, equal_to("Match starting"))
 
-    def test_get_game_info_in_progress(self, game_in_progress):
+    @pytest.mark.parametrize(
+        "red_score,blue_score,game_info",
+        [
+            (1, 2, "Match in progress: **1** - **2**"),
+            (8, 2, "Match ended: **8** - **2**"),
+            (5, 8, "Match ended: **5** - **8**"),
+            (-999, 3, "Match ended: **-999** - **3**"),
+            (5, -999, "Match ended: **5** - **-999**"),
+        ],
+        ids=["in progress", "red hit roundlimit", "blue hit roundlimit", "red dropped out", "blue dropped out"],
+    )
+    def test_get_game_info_for_running_match(self, game_in_progress, red_score, blue_score, game_info):
         game_in_progress.roundlimit = 8
-        game_in_progress.red_score = 1
-        game_in_progress.blue_score = 2
+        game_in_progress.red_score = red_score
+        game_in_progress.blue_score = blue_score
 
-        game_info = status.get_game_info(game_in_progress)
-
-        assert_that(game_info, equal_to("Match in progress: **1** - **2**"))
-
-    def test_get_game_info_red_hit_roundlimit(self, game_in_progress):
-        game_in_progress.roundlimit = 8
-        game_in_progress.red_score = 8
-        game_in_progress.blue_score = 2
-
-        game_info = status.get_game_info(game_in_progress)
-
-        assert_that(game_info, equal_to("Match ended: **8** - **2**"))
-
-    def test_get_game_info_blue_hit_roundlimit(self, game_in_progress):
-        game_in_progress.roundlimit = 8
-        game_in_progress.red_score = 5
-        game_in_progress.blue_score = 8
-
-        game_info = status.get_game_info(game_in_progress)
-
-        assert_that(game_info, equal_to("Match ended: **5** - **8**"))
-
-    def test_get_game_info_red_player_dropped_out(self, game_in_progress):
-        game_in_progress.roundlimit = 8
-        game_in_progress.red_score = -999
-        game_in_progress.blue_score = 3
-
-        game_info = status.get_game_info(game_in_progress)
-
-        assert_that(game_info, equal_to("Match ended: **-999** - **3**"))
-
-    def test_get_game_info_blue_player_dropped_out(self, game_in_progress):
-        game_in_progress.roundlimit = 8
-        game_in_progress.red_score = 5
-        game_in_progress.blue_score = -999
-
-        game_info = status.get_game_info(game_in_progress)
-
-        assert_that(game_info, equal_to("Match ended: **5** - **-999**"))
+        assert_that(status.get_game_info(game_in_progress), equal_to(game_info))
 
     def test_get_game_info_unknown_game_state(self, minqlx_game):
         minqlx_game.state = "unknown"
@@ -214,7 +180,7 @@ class TestStatus:
 
         await extension.trigger_status(context)
 
-        context.reply.assert_awaited_once_with(" Currently no game running.")
+        verify(context, times=1).reply(" Currently no game running.")
 
     @pytest.mark.asyncio
     @pytest.mark.usefixtures("no_minqlx_game")
@@ -223,7 +189,7 @@ class TestStatus:
 
         await extension.slash_trigger_status(interaction)
 
-        interaction.response.send_message.assert_awaited_once_with(content="Currently no game running.")
+        verify(interaction.response, times=1).send_message(content="Currently no game running.")
 
     @pytest.mark.parametrize("channel_id,expected", [(1234, False), (5678, True)])
     def test_is_message_in_configured_triggered_channel(self, channel_id, expected, context, bot, guild_channel):
@@ -238,6 +204,4 @@ class TestStatus:
     @pytest.mark.asyncio
     async def test_bot_setup_called(self, bot):
         await status.setup(bot)
-
-        bot.add_cog.assert_awaited_once()
-        assert_that(isinstance(bot.add_cog.call_args.args[0], Status), equal_to(True))
+        verify(bot, times=1).add_cog(any_(Status))

@@ -1,15 +1,14 @@
 import threading
-from unittest.mock import AsyncMock
 
 import pytest
 
 # noinspection PyPackageRequirements
-from discord.abc import GuildChannel
+from discord import TextChannel
 from hamcrest import assert_that, equal_to, matches_regexp
-from minqlx_plugin_test import connected_players, fake_player, setup_cvars
+from minqlx_plugin_test import connected_players, fake_player, resolving, setup_cvars
 
 # noinspection PyProtectedMember
-from mockito import any_, mock, spy2, unstub, verify, when, when2
+from mockito import any_, mock, patch_attr, spy2, verify, when, when2
 
 from discord_extensions import topic_updater
 from discord_extensions.topic_updater import TopicUpdater
@@ -18,24 +17,22 @@ from discord_extensions.topic_updater import TopicUpdater
 class TestTopicUpdater:
     @pytest.fixture(autouse=True)
     def relay_channel(self, bot):
-        channel = mock(spec=GuildChannel)
+        channel = mock(spec=TextChannel)
         channel.name = "DiscordRelayChannel"
 
         channel.id = 1234
-        channel.edit = AsyncMock()
+        when(channel).edit(...).thenAnswer(resolving())
         when(bot).get_channel(channel.id).thenReturn(channel)
-        yield channel
-        unstub(channel)
+        return channel
 
     @pytest.fixture(autouse=True)
     def triggered_channel(self, bot):
-        channel = mock(spec=GuildChannel)
+        channel = mock(spec=TextChannel)
         channel.id = 5678
         channel.topic = "dummy text | kept suffix"
-        channel.edit = AsyncMock()
+        when(channel).edit(...).thenAnswer(resolving())
         when(bot).get_channel(channel.id).thenReturn(channel)
-        yield channel
-        unstub(channel)
+        return channel
 
     # noinspection PyMethodMayBeStatic
     def setup_method(self):
@@ -49,10 +46,6 @@ class TestTopicUpdater:
             }
         )
 
-    # noinspection PyMethodMayBeStatic
-    def teardown_method(self):
-        unstub()
-
     def test_get_game_info_in_warmup(self, game_in_warmup):
         game_info = topic_updater.get_game_info(game_in_warmup)
 
@@ -63,50 +56,23 @@ class TestTopicUpdater:
 
         assert_that(game_info, equal_to("Match starting"))
 
-    def test_get_game_info_in_progress(self, game_in_progress):
+    @pytest.mark.parametrize(
+        "red_score,blue_score,game_info",
+        [
+            (1, 2, "Match in progress: **1** - **2**"),
+            (8, 2, "Match ended: **8** - **2**"),
+            (5, 8, "Match ended: **5** - **8**"),
+            (-999, 3, "Match ended: **-999** - **3**"),
+            (5, -999, "Match ended: **5** - **-999**"),
+        ],
+        ids=["in progress", "red hit roundlimit", "blue hit roundlimit", "red dropped out", "blue dropped out"],
+    )
+    def test_get_game_info_for_running_match(self, game_in_progress, red_score, blue_score, game_info):
         game_in_progress.roundlimit = 8
-        game_in_progress.red_score = 1
-        game_in_progress.blue_score = 2
+        game_in_progress.red_score = red_score
+        game_in_progress.blue_score = blue_score
 
-        game_info = topic_updater.get_game_info(game_in_progress)
-
-        assert_that(game_info, equal_to("Match in progress: **1** - **2**"))
-
-    def test_get_game_info_red_hit_roundlimit(self, game_in_progress):
-        game_in_progress.roundlimit = 8
-        game_in_progress.red_score = 8
-        game_in_progress.blue_score = 2
-
-        game_info = topic_updater.get_game_info(game_in_progress)
-
-        assert_that(game_info, equal_to("Match ended: **8** - **2**"))
-
-    def test_get_game_info_blue_hit_roundlimit(self, game_in_progress):
-        game_in_progress.roundlimit = 8
-        game_in_progress.red_score = 5
-        game_in_progress.blue_score = 8
-
-        game_info = topic_updater.get_game_info(game_in_progress)
-
-        assert_that(game_info, equal_to("Match ended: **5** - **8**"))
-
-    def test_get_game_info_red_player_dropped_out(self, game_in_progress):
-        game_in_progress.roundlimit = 8
-        game_in_progress.red_score = -999
-        game_in_progress.blue_score = 3
-
-        game_info = topic_updater.get_game_info(game_in_progress)
-
-        assert_that(game_info, equal_to("Match ended: **-999** - **3**"))
-
-    def test_get_game_info_blue_player_dropped_out(self, game_in_progress):
-        game_in_progress.roundlimit = 8
-        game_in_progress.red_score = 5
-        game_in_progress.blue_score = -999
-
-        game_info = topic_updater.get_game_info(game_in_progress)
-
-        assert_that(game_info, equal_to("Match ended: **5** - **-999**"))
+        assert_that(topic_updater.get_game_info(game_in_progress), equal_to(game_info))
 
     def test_get_game_info_unknown_game_state(self, minqlx_game):
         minqlx_game.state = "unknown"
@@ -172,9 +138,9 @@ class TestTopicUpdater:
         verify(threading).Timer(305, extension._topic_updater)
         verify(timer_mock.start).__call__()
 
-    def test_when_bot_is_none_discord_is_not_logged_in(self, bot, monkeypatch):
+    def test_when_bot_is_none_discord_is_not_logged_in(self, bot):
         extension = TopicUpdater(bot)
-        monkeypatch.setattr(extension, "bot", None)
+        patch_attr(extension, "bot", None)
 
         assert_that(extension.is_discord_logged_in(), equal_to(False))
 
@@ -186,7 +152,7 @@ class TestTopicUpdater:
 
         extension.update_topics_on_relay_and_triggered_channels("new topic")
 
-        relay_channel.edit.assert_not_called()
+        verify(relay_channel, times=0).edit(...)
 
     @pytest.mark.asyncio
     async def test_update_topics_on_relay_and_triggered_channels_on_relay_channel_no_configured_suffix(
@@ -199,7 +165,7 @@ class TestTopicUpdater:
 
         extension.update_topics_on_relay_and_triggered_channels("new topic")
 
-        relay_channel.edit.assert_called_once_with(topic="new topic")
+        verify(relay_channel, times=1).edit(topic="new topic")
 
     @pytest.mark.asyncio
     async def test_update_topics_on_relay_and_triggered_channels_on_triggered_channel_suffix_kept(
@@ -212,7 +178,7 @@ class TestTopicUpdater:
 
         extension.update_topics_on_relay_and_triggered_channels("new topic")
 
-        triggered_channel.edit.assert_called_once_with(topic="new topic | kept suffix")
+        verify(triggered_channel, times=1).edit(topic="new topic | kept suffix")
 
     @pytest.mark.asyncio
     async def test_update_topics_on_relay_channels_but_not_on_triggered_channel(
@@ -227,12 +193,10 @@ class TestTopicUpdater:
 
         extension.update_topics_on_relay_and_triggered_channels("new topic")
 
-        relay_channel.edit.assert_called_once_with(topic="new topic")
-        triggered_channel.edit.assert_not_called()
+        verify(relay_channel, times=1).edit(topic="new topic")
+        verify(triggered_channel, times=0).edit(...)
 
     @pytest.mark.asyncio
     async def test_bot_setup_called(self, bot):
         await topic_updater.setup(bot)
-
-        bot.add_cog.assert_awaited_once()
-        assert_that(isinstance(bot.add_cog.call_args.args[0], TopicUpdater), equal_to(True))
+        verify(bot, times=1).add_cog(any_(TopicUpdater))

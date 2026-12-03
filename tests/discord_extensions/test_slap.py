@@ -1,14 +1,14 @@
 import random
-from unittest.mock import AsyncMock
 
 import pytest
 
 # noinspection PyPackageRequirements
 from discord import InteractionMessage, Member
-from minqlx_plugin_test import setup_cvars
+from hamcrest import assert_that, equal_to
+from minqlx_plugin_test import resolving, setup_cvars
 
 # noinspection PyProtectedMember
-from mockito import any_, mock, spy2, unstub, verify, when
+from mockito import any_, mock, spy2, verify, when
 
 from discord_extensions import slap
 from minqlx import Plugin
@@ -25,13 +25,9 @@ class TestSlap:
             }
         )
 
-    # noinspection PyMethodMayBeStatic
-    def teardown_method(self):
-        unstub()
-
     def test_int_set_handles_missing_empty_and_duplicate_values(self):
-        assert slap.int_set(None) == set()
-        assert slap.int_set(["", "123", "123", "456"]) == {123, 456}
+        assert_that(slap.int_set(None), equal_to(set()))
+        assert_that(slap.int_set(["", "123", "123", "456"]), equal_to({123, 456}))
 
     @pytest.mark.asyncio
     @pytest.mark.usefixtures("bot")
@@ -41,7 +37,7 @@ class TestSlap:
 
         await slap._slap(interaction, member)
 
-        interaction.response.send_message.assert_awaited_once_with("_@DiscordMember is slapped from the hidden._")
+        verify(interaction.response, times=1).send_message("_@DiscordMember is slapped from the hidden._")
 
     @pytest.mark.asyncio
     async def test_revenge_slap(self, bot, interaction, member):
@@ -51,7 +47,7 @@ class TestSlap:
 
         await slap._slap(interaction, bot.client.user)
 
-        interaction.response.send_message.assert_awaited_once_with("_slaps @DiscordMember with a large revenge trout._")
+        verify(interaction.response, times=1).send_message("_slaps @DiscordMember with a large revenge trout._")
 
     @pytest.mark.asyncio
     async def test_self_slap(self, bot, interaction, member):
@@ -61,7 +57,7 @@ class TestSlap:
 
         await slap._slap(interaction, member)
 
-        interaction.response.send_message.assert_awaited_once_with("_@DiscordMember slaps himself for his stupidity._")
+        verify(interaction.response, times=1).send_message("_@DiscordMember slaps himself for his stupidity._")
 
     @pytest.mark.asyncio
     async def test_slap_of_other_user(self, bot, interaction, member):
@@ -81,7 +77,7 @@ class TestSlap:
 
         await slap._slap(interaction, other_user)
 
-        interaction.response.send_message.assert_awaited_once_with(
+        verify(interaction.response, times=1).send_message(
             "_@DiscordMember slaps @SlappedDiscordMember with a large trout._"
         )
 
@@ -93,12 +89,10 @@ class TestSlap:
         other_user.display_name = "SlappedDiscordMember"
 
         interaction.channel_id = 1234
-        mocked_original_message = AsyncMock()
         mocked_response = mock(spec=InteractionMessage)
         mocked_response.clean_content = f"{member.mention} slaps {other_user.mention} with a large trout."
-        mocked_original_message.return_value = mocked_response
         mocked_response.mentions = [member, other_user]
-        interaction.original_response = mocked_original_message
+        when(interaction).original_response().thenAnswer(resolving(mocked_response))
         interaction.user = member
         interaction.client = mock(spec=Member)
         interaction.client.user = bot.client.user
@@ -122,12 +116,10 @@ class TestSlap:
 
         interaction.channel_id = 1234
         interaction.channel = guild_channel
-        mocked_original_message = AsyncMock()
         mocked_response = mock(spec=InteractionMessage)
         mocked_response.clean_content = f"{member.mention} slaps {other_user.mention} with a large trout."
-        mocked_original_message.return_value = mocked_response
         mocked_response.mentions = [member, other_user]
-        interaction.original_response = mocked_original_message
+        when(interaction).original_response().thenAnswer(resolving(mocked_response))
         interaction.user = member
         interaction.client = mock(spec=Member)
         interaction.client.user = bot.client.user
@@ -147,4 +139,4 @@ class TestSlap:
     async def test_bot_setup_called(self, bot):
         await slap.setup(bot)
 
-        bot.tree.add_command.assert_called_once_with(slap.slap)
+        verify(bot.tree, times=1).add_command(slap.slap)

@@ -1,3 +1,4 @@
+from .asynchronous import resolving
 from .bdd import PLAYER_NAME, table_rows
 from .database import use_database
 from .event_data import (
@@ -17,7 +18,7 @@ from .game import (
     setup_game_in_warmup,
     setup_no_game,
 )
-from .matchers import negated
+from .matchers import has_member, negated
 from .player import (
     any_team,
     assert_player_received_center_print,
@@ -66,12 +67,14 @@ __all__ = [
     "fake_runtime",
     "game_end_data",
     "game_start_data",
+    "has_member",
     "kill_data",
     "mocked_channel",
     "negated",
     "player_stats_stats",
     "player_that_matches",
     "register_decorated_handlers",
+    "resolving",
     "round_end_data",
     "setup_cvar",
     "setup_cvars",
