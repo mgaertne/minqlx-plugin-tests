@@ -27,18 +27,6 @@ def _server_runs_in(plugin, mode):
     plugin.mode = mode
 
 
-@given(parsers.parse('a vote "{vote}" is running'))
-def _vote_is_running(vote):
-    when2(minqlx.get_configstring, 9).thenReturn(vote)
-    when2(minqlx.get_configstring, 10).thenReturn("5")
-    when2(minqlx.get_configstring, 11).thenReturn("1")
-
-
-@when_step("a new map is loaded")
-def _new_map_is_loaded(plugin):
-    minqlx.EVENT_DISPATCHERS["map"].dispatch("campgrounds", "ca")
-
-
 @when_step(parsers.parse('{caller:w} calls the vote "{vote}"'), target_fixture="vote_called_result")
 def _calls_vote(players, caller, vote):
     vote_name, args = vote.split(" ", 1)
@@ -65,10 +53,9 @@ def _console_is_not_changed():
     verify(minqlx, times=0).console_command(any_)
 
 
-@then(parsers.parse("{name:w} votes yes for it"))
-def _votes_yes(players, name):
-    verify(Plugin).callvote("mode pql", "mode pql")
-    verify(minqlx).client_command(players[name].id, "vote yes")
+@then(parsers.parse('the vote "{vote}" is started'))
+def _vote_is_started(vote):
+    verify(Plugin).callvote(vote, vote)
 
 
 @then("the plugin refuses the vote")

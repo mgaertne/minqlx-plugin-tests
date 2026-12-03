@@ -52,8 +52,13 @@ def _is_dead(players, name):
     players[name].is_alive = False
 
 
-@given(parsers.parse("{name:w} respawned"))
-def _respawned(players, name):
+@given(parsers.parse("{attacker:w} hit {target:w} for {damage:d} points before respawning"))
+def _damaged_before_respawning(plugin, players, attacker, target, damage):
+    _damaged(plugin, players, attacker, target, damage)
+    _respawn(players, attacker)
+
+
+def _respawn(players, name):
     players[name].health = 100
     players[name].armor = 50
     forget_invocations(players[name])
@@ -64,13 +69,9 @@ def _new_round(plugin):
     minqlx.EVENT_DISPATCHERS["round_countdown"].dispatch(2)
 
 
-@given(parsers.parse("{attacker:w} damaged {target:w} with {damage:d} points"))
+@given(parsers.parse("{attacker:w} hit {target:w} for {damage:d} points"))
+@when_step(parsers.parse("{attacker:w} hits {target:w} for {damage:d} points"))
 def _damaged(plugin, players, attacker, target, damage):
-    minqlx.EVENT_DISPATCHERS["damage"].dispatch(players[target], players[attacker], damage, 0, 0)
-
-
-@when_step(parsers.parse("{attacker:w} damages {target:w} with {damage:d} points"))
-def _damages(plugin, players, attacker, target, damage):
     minqlx.EVENT_DISPATCHERS["damage"].dispatch(players[target], players[attacker], damage, 0, 0)
 
 
@@ -82,16 +83,6 @@ def _kills(plugin, players, killer, victim):
 @when_step(parsers.parse("{victim:w} dies without a killer"))
 def _dies_alone(plugin, players, victim):
     minqlx.EVENT_DISPATCHERS["kill"].dispatch(players[victim], None, kill_data())
-
-
-@then(parsers.parse('{name:w} sees "{text}"'))
-def _sees(players, name, text):
-    verify(players[name], atleast=1).center_print(text)
-
-
-@then(parsers.parse("{name:w} sees no message"))
-def _sees_nothing(players, name):
-    verify(players[name], times=0).center_print(any_)
 
 
 @then(parsers.parse("{name:w} is punished"))

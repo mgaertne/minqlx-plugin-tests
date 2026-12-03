@@ -23,11 +23,6 @@ def _spectators_not_allowed():
     setup_cvar("g_allowSpecVote", "0")
 
 
-@given(parsers.parse('a vote "{vote}" is running'))
-def _vote_is_running(vote):
-    when2(minqlx.get_configstring, 9).thenReturn(vote)
-
-
 @when_step(parsers.parse('{caller:w} calls the vote "{vote}"'), target_fixture="vote_called_result")
 def _calls_vote(plugin, players, caller, vote):
     vote_name, _, args = vote.partition(" ")
@@ -41,11 +36,6 @@ def _vote_is_started(command, display):
 
 def _no_vote_is_started():
     verify(minqlx, times=0).callvote(any_, any_)
-
-
-@then(parsers.parse("{name:w} votes yes for it"))
-def _votes_yes(players, name):
-    verify(minqlx).client_command(players[name].id, "vote yes")
 
 
 @then("the plugin refuses the vote")

@@ -15,8 +15,7 @@ Feature: Custom call votes
   Scenario Outline: Damage through floors can be switched on and off
     When Alice calls the vote "thrufloors <switch>"
     Then the vote "g_forceDmgThroughSurface <value>" is started as "<question>"
-    And Alice votes yes for it
-    And everybody is told "Alice^7 called a vote."
+    And Alice is announced as the caller and votes yes
     And the vote is taken over by the plugin
 
     Examples:
@@ -32,8 +31,7 @@ Feature: Custom call votes
   Scenario Outline: A player can be voted into the spectators by name or Steam ID
     When Alice calls the vote "spec <target>"
     Then the vote "put 1 spec" is started as "spec Bob^7?"
-    And Alice votes yes for it
-    And everybody is told "Alice^7 called a vote."
+    And Alice is announced as the caller and votes yes
     And the vote is taken over by the plugin
 
     Examples:
@@ -66,8 +64,7 @@ Feature: Custom call votes
   Scenario: A player can be call-voted silent
     When Alice calls the vote "mute Bob"
     Then the vote "qlx !silence 1 10 minutes You were call-voted silent for 10 minutes.;mute 1" is started as "Mute Bob^7 for 10 minutes?"
-    And Alice votes yes for it
-    And everybody is told "Alice^7 called a vote."
+    And Alice is announced as the caller and votes yes
 
   Scenario: Everybody can be readied up during the warmup
     When Alice calls the vote "allready"

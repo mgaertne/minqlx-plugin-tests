@@ -1,6 +1,6 @@
 import pytest
 import redis
-from minqlx_plugin_test import death_data, setup_cvars
+from minqlx_plugin_test import death_data, setup_cvars, use_database
 from mockito import mock, verify, when
 from pytest_bdd import given, parsers, scenarios, then
 from pytest_bdd import when as when_step
@@ -27,7 +27,7 @@ def _db(pipeline):
 def _plugin_loaded(db):
     setup_cvars({"qlx_commandPrefix": "!"})
     plugin = frag_stats()
-    plugin._db_instance = db
+    use_database(plugin, db)
     return plugin
 
 
@@ -54,11 +54,6 @@ def _bob_fell_into_the_void(plugin, players):
 @given("Bob switched teams")
 def _bob_switched_teams(plugin, players):
     _death(players["Bob"], None, "SWITCHTEAM")
-
-
-@given("a new game is counting down")
-def _new_game_counts_down(plugin):
-    minqlx.EVENT_DISPATCHERS["game_countdown"].dispatch()
 
 
 @given(

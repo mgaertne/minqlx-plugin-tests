@@ -14,34 +14,27 @@ Feature: Letting a showdown run until the round ends
       | Dave   | blue | alive |
       | Eve    | blue | alive |
     And round 1 has started
-    And 2 more living players are on the blue team
-    And the dice favour a showdown
 
   Scenario: The showdown promises the weapons back with the next round
+    Given everything is set for a showdown
     When Bob dies
     Then everybody is told "^7Nade showdown! Weapons will be restored next round."
 
   Scenario: The enemies are counted down to the last one
-    Given Bob died
-    And the countdown is over
+    Given the showdown after Bob's death is under way
     When Carol dies
     Then everybody is told "^7Nade showdown! Kill ^64^7 more enemies"
 
   Scenario: The weapons stay while the opponents are killed one by one
-    Given Bob died
-    And the countdown is over
-    And Carol died
-    And Dave died
+    Given the showdown after Bob's death is under way
+    And Carol and Dave died
     When Eve dies
     Then the countdown announces "2 blues left!"
     And the weapons are not restored
 
   Scenario: The last opponent is announced
-    Given Bob died
-    And the countdown is over
-    And Carol died
-    And Dave died
-    And Eve died
+    Given the showdown after Bob's death is under way
+    And Carol, Dave and Eve died
     When one of the extra players dies
     Then the countdown announces "1 blue left!"
     And the weapons are not restored

@@ -3,10 +3,10 @@ from types import SimpleNamespace
 from minqlx_plugin_test import (
     editable_game,
     fake_runtime,
-    game_start_data,
     round_end_data,
     setup_cvars,
     table_rows,
+    use_database,
 )
 from mockito import any_, mock, verify
 from pytest_bdd import given, parsers, scenarios, then
@@ -23,7 +23,7 @@ scenarios("features/spec_rotation.feature")
 def _plugin_loaded(db):
     setup_cvars({"qlx_commandPrefix": "!"})
     plugin = spec_rotation()
-    plugin._db_instance = db
+    use_database(plugin, db)
     return plugin
 
 
@@ -42,21 +42,16 @@ def _balance_plugin_ignores(monkeypatch):
     _named_balance_plugin_ignores(monkeypatch, "balancetwo")
 
 
-@given(parsers.parse('a game on "{mapname}" is counting down'))
-def _game_is_counting_down(mapname):
+@given("the game is counting down")
+def _game_is_counting_down():
     editable_game().state = "countdown"
-
-
-@given(parsers.parse("the {team} team has {points:d} points"))
-def _team_has_points(team, points):
-    setattr(minqlx.Game(), f"{team}_score", points)
 
 
 @given(parsers.parse("the {team} team fell back from {before:d} to {after:d} points after round {number:d}"))
 def _team_fell_back(plugin, team, before, after, number):
-    _team_has_points(team, before)
+    setattr(editable_game(), f"{team}_score", before)
     _round_ends_in_draw(plugin, number)
-    _team_has_points(team, after)
+    setattr(editable_game(), f"{team}_score", after)
 
 
 @given(parsers.parse("{name:w} has {games:d} games completed"))
@@ -105,7 +100,7 @@ def _countdown_runs(plugin):
 @given(parsers.parse('{name:w} tried to join the "{team}" team'))
 @when_step(
     parsers.parse('{name:w} tries to join the "{team}" team'),
-    target_fixture="attempt_allowed",
+    target_fixture="join_allowed",
 )
 def _tries_to_join(plugin, players, name, team):
     return minqlx.EVENT_DISPATCHERS["team_switch_attempt"].dispatch(players[name], players[name].team, team)
@@ -118,20 +113,9 @@ def _switches_team(plugin, players, name, new, old):
     minqlx.EVENT_DISPATCHERS["team_switch"].dispatch(players[name], old, new)
 
 
-@when_step(parsers.parse('{name:w} sends the client command "{command}"'))
-def _sends_client_command(plugin, players, name, command):
-    minqlx.EVENT_DISPATCHERS["client_command"].dispatch(players[name], command)
-    fake_runtime.join_minqlx_threads()
-
-
 @when_step(parsers.parse("{name:w} disconnects"))
 def _disconnects(plugin, players, name):
     minqlx.EVENT_DISPATCHERS["player_disconnect"].dispatch(players[name], "disconnected")
-
-
-@when_step("the game starts")
-def _game_starts(plugin):
-    minqlx.EVENT_DISPATCHERS["game_start"].dispatch(game_start_data())
 
 
 @when_step(parsers.parse("round {number:d} counts down"))
@@ -150,24 +134,9 @@ def _round_ends_in_draw(plugin, number):
     minqlx.EVENT_DISPATCHERS["round_end"].dispatch(round_end_data(ROUND=number, TEAM_WON="DRAW"))
 
 
-@when_step("the map changes")
-def _map_changes(plugin):
-    minqlx.EVENT_DISPATCHERS["map"].dispatch("aerowalk", "ca")
-
-
 @then(parsers.parse("{name:w} is not put on any team"))
 def _is_not_put_on_team(players, name):
     verify(players[name], times=0).put(any_)
-
-
-@then("the team switch is stopped")
-def _switch_is_stopped(attempt_allowed):
-    assert attempt_allowed is False
-
-
-@then("the team switch is allowed")
-def _switch_is_allowed(attempt_allowed):
-    assert attempt_allowed is not False
 
 
 @then("the spec rotation is empty")
@@ -187,11 +156,11 @@ def _is_back_with_score(players, name, team, score):
     assert players[name].score == score
 
 
-@then(parsers.parse("the {team} team gained {points:d} points"))
+@then(parsers.parse("the {team} team gains {points:d} points"))
 def _team_gained_points(team, points):
     verify(minqlx.Game()).addteamscore(team, points)
 
 
-@then(parsers.parse("the {team} team lost {points:d} points"))
+@then(parsers.parse("the {team} team loses {points:d} points"))
 def _team_lost_points(team, points):
     verify(minqlx.Game()).addteamscore(team, -points)

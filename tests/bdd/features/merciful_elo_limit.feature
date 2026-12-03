@@ -10,8 +10,8 @@ Feature: Limiting the application games of low-rated players
       | player |
       | Alice  |
       | Bob    |
-    And Alice has permission 1
-    And Bob has permission 2
+    And Alice has the permission level 1
+    And Bob has the permission level 2
 
   Scenario: A low-rated player who used some application games is warned
     Given the balance plugin rates Alice with 700

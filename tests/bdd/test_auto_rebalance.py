@@ -1,7 +1,7 @@
 import inspect
 
 import pytest
-from minqlx_plugin_test import editable_game, setup_cvars, table_rows
+from minqlx_plugin_test import setup_cvars, table_rows
 from mockito import any_, mock, verify
 from pytest_bdd import given, parsers, scenarios, then
 from pytest_bdd import when as when_step
@@ -53,26 +53,15 @@ def _joined_team(players, name, team):
     players[name].team = team
 
 
-@given("a new round starts")
+@given("a new round has started")
 def _new_round_starts(plugin):
     minqlx.EVENT_DISPATCHERS["round_start"].dispatch(1)
-
-
-@given(parsers.parse("the score is red {red:d}, blue {blue:d}"))
-def _score_is(red, blue):
-    game = editable_game()
-    game.red_score = red
-    game.blue_score = blue
 
 
 @given(parsers.parse('the "{team}" team won {rounds:d} rounds'))
 def _team_won_rounds(plugin, team, rounds):
     for _ in range(rounds):
-        _round_ends(plugin, team)
-
-
-def _round_ends(plugin, team):
-    inspect.unwrap(plugin.handle_round_end)(plugin, {"TEAM_WON": team.upper(), "ROUND": 1})
+        inspect.unwrap(plugin.handle_round_end)(plugin, {"TEAM_WON": team.upper(), "ROUND": 1})
 
 
 @when_step(
@@ -81,11 +70,6 @@ def _round_ends(plugin, team):
 )
 def _tries_to_join(players, name, team):
     return minqlx.EVENT_DISPATCHERS["team_switch_attempt"].dispatch(players[name], "spectator", team)
-
-
-@when_step(parsers.parse('the "{team}" team wins a round'))
-def _team_wins_a_round(plugin, team):
-    _round_ends(plugin, team)
 
 
 @then("the balance plugin is asked to suggest a rebalance")

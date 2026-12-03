@@ -11,13 +11,13 @@ Feature: Announcing the last 30 seconds of a round
     Given a round has started
     When 30 seconds are left in the round
     Then the announcer plays "sound/vo/30_second_warning.ogg"
-    And the warning waited 120 seconds
+    And the warning comes after 120 seconds
 
   Scenario Outline: Another round time limit moves the warning
     Given the round time limit is <limit> seconds
     And a round has started
     When 30 seconds are left in the round
-    Then the warning waited <wait> seconds
+    Then the warning comes after <wait> seconds
 
     Examples:
       | limit | wait |
@@ -49,7 +49,7 @@ Feature: Announcing the last 30 seconds of a round
     Then the announcer plays "sound/vo/30_second_warning.ogg" once
 
   Scenario: Other game types get no warning
-    Given a game of type "ft" on "campgrounds" is in progress
+    Given a "ft" game on "campgrounds" is in progress
     And a round has started
     When 30 seconds are left in the round
     Then nothing is announced

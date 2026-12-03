@@ -2,7 +2,7 @@ import threading
 import time
 
 import pytest
-from minqlx_plugin_test import connected_players, game_start_data, setup_cvars
+from minqlx_plugin_test import connected_players, setup_cvars
 from mockito import mock
 from pytest_bdd import given, parsers, scenarios, then
 from pytest_bdd import when as when_step
@@ -82,25 +82,9 @@ def _disconnected(players, name):
     connected_players(*players.values())
 
 
-@given(parsers.parse('{name:w} joined the "{team}" team'))
-def _joined(plugin, players, name, team):
-    minqlx.EVENT_DISPATCHERS["team_switch"].dispatch(players[name], "spectator", team)
-
-
 @given(parsers.parse("the countdown has {seconds:d} seconds left"))
 def _countdown_has_seconds_left(countdowns, seconds):
     countdowns[-1].seconds_left = seconds
-
-
-@given("the map changes")
-@when_step("the map changes")
-def _map_changes(plugin):
-    minqlx.EVENT_DISPATCHERS["map"].dispatch("thunderstruck", "ca")
-
-
-@when_step(parsers.parse('{name:w} joins the "{team}" team'))
-def _joins(plugin, players, name, team):
-    minqlx.EVENT_DISPATCHERS["team_switch"].dispatch(players[name], "spectator", team)
 
 
 @when_step(parsers.parse("{name:w} disconnects"))
@@ -110,28 +94,18 @@ def _disconnects(plugin, players, name):
     minqlx.EVENT_DISPATCHERS["player_disconnect"].dispatch(leaving, "disconnected")
 
 
-@when_step("the match starts")
-def _match_starts(plugin):
-    minqlx.EVENT_DISPATCHERS["game_start"].dispatch(game_start_data())
-
-
 @given(parsers.parse('{name:w} is still loading on the "{team}" team'))
 def _still_loading(players, name, team):
     players[name].team = team
     players[name].stats = mock({"ping": -1})
 
 
-@when_step("the game is about to start")
-def _game_is_about_to_start(plugin):
+@when_step("the match is about to start")
+def _match_is_about_to_start(plugin):
     minqlx.EVENT_DISPATCHERS["game_countdown"].dispatch()
     for thread in threading.enumerate():
         if thread.name.endswith("minqlxthread"):
             thread.join(timeout=2)
-
-
-@when_step(parsers.parse('{name:w} sends the client command "{command}"'), target_fixture="command_result")
-def _sends_client_command(plugin, players, name, command):
-    return minqlx.EVENT_DISPATCHERS["client_command"].dispatch(players[name], command)
 
 
 @then(parsers.parse("a countdown of {seconds:d} seconds is running"))
@@ -145,9 +119,9 @@ def _no_countdown_is_running(countdowns):
     assert not [countdown for countdown in countdowns if countdown.is_alive()]
 
 
-@then(parsers.parse("exactly {count:d} countdown was started"))
-def _countdowns_were_started(countdowns, count):
-    assert len(countdowns) == count
+@then("the countdown is started only once")
+def _countdown_started_once(countdowns):
+    assert len(countdowns) == 1
 
 
 @then("the command is passed on")

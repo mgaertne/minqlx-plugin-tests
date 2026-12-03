@@ -2,7 +2,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 import redis
-from minqlx_plugin_test import setup_cvars
+from minqlx_plugin_test import setup_cvars, use_database
 from mockito import any_, mock, when
 from pytest_bdd import given, parsers, scenarios
 
@@ -26,7 +26,7 @@ def _db():
 def _plugin_loaded(db):
     setup_cvars({"qlx_commandPrefix": "!"})
     plugin = last_played()
-    plugin._db_instance = db
+    use_database(plugin, db)
     return plugin
 
 

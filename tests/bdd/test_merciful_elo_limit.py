@@ -1,7 +1,7 @@
 import time
 
 import pytest
-from minqlx_plugin_test import setup_cvars
+from minqlx_plugin_test import setup_cvars, use_database
 from mockito import any_, mock, verify, when
 from mockito.matchers import matches
 from pytest_bdd import given, parsers, scenarios, then
@@ -45,12 +45,12 @@ def _plugin_loaded(db, ratings, min_elo, games, monkeypatch):
         }
     )
     plugin = merciful_elo_limit()
-    plugin._db_instance = db
+    use_database(plugin, db)
     monkeypatch.setattr(plugin, "blink2", lambda *_args, **_kwargs: None)
     return plugin
 
 
-@given(parsers.parse("{name} has permission {level:d}"))
+@given(parsers.parse("{name:w} has the permission level {level:d}"))
 def _has_permission(db, players, name, level):
     when(db).get_permission(players[name]).thenReturn(level)
 

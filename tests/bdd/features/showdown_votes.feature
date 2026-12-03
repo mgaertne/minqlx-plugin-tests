@@ -1,6 +1,6 @@
 Feature: Letting the team decide on a showdown
 
-  With votes enabled, the dead team mates of the last standing player decide whether he or she has to fight a random
+  With votes enabled, the dead teammates of the last standing player decide whether he or she has to fight a random
   weapon showdown or is slapped to hurry up. The votes are cast with !showdown and !hurry.
 
   Background:
@@ -16,7 +16,7 @@ Feature: Letting the team decide on a showdown
     And round 1 has started
     And Bob died
 
-  Scenario: The dead team mates are asked what to do with the last standing player
+  Scenario: The dead teammates are asked what to do with the last standing player
     When Carol dies
     Then Bob is asked to vote on the fate of Alice
     And Carol is asked to vote on the fate of Alice
@@ -56,7 +56,7 @@ Feature: Letting the team decide on a showdown
     When Carol types "!hurry"
     Then Alice is slapped for 50 damage
     And Alice is told "Your team mates voted to punish you to hurry up!"
-    And Alice sees "Hurry up!" in the middle of the screen
+    And Alice sees "Hurry up!"
 
   Scenario: A vote can be changed
     Given Carol's death put the fate of Alice to the vote

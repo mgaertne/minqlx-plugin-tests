@@ -54,25 +54,12 @@ def _match_is_running(players):
     return plugin
 
 
-@given(parsers.parse("the score is red {red:d}, blue {blue:d}"))
-def _score_is(red, blue):
-    game = editable_game()
-    game.red_score = red
-    game.blue_score = blue
-
-
 @when_step(
     parsers.parse('{name:w} tries to join the "{team}" team'),
     target_fixture="join_allowed",
 )
 def _tries_to_join(plugin, players, name, team):
     return _try_to_join(players[name], team)
-
-
-@when_step(parsers.parse('the "{team}" team wins a round'))
-def _team_wins_a_round(plugin, team):
-    data = {"TEAM_WON": team.upper(), "ROUND": 1}
-    inspect.unwrap(plugin.handle_round_end)(plugin, data)
 
 
 @when_step("the next round is about to start")

@@ -76,11 +76,6 @@ def _lineup(players, datatable):
         player.health = int(row["health"])
 
 
-@given("a new game is counting down")
-def _new_game_counts_down(plugin):
-    minqlx.EVENT_DISPATCHERS["game_countdown"].dispatch()
-
-
 @given(parsers.parse("{attacker:w} hit {target:w} for {damage:d} points with {means:Weapon}", extra_types=WEAPON))
 @when_step(parsers.parse("{attacker:w} hits {target:w} for {damage:d} points with {means:Weapon}", extra_types=WEAPON))
 def _hits(plugin, players, attacker, target, damage, means):
@@ -116,13 +111,3 @@ def _hears_sound(players, name):
 @then("no team hit sound is played")
 def _no_sound_is_played():
     verify(Plugin, times=0).play_sound(HIT_SOUND, player=any_)
-
-
-@then(parsers.parse('{name:w} sees the warning "{text}"'))
-def _sees_warning(players, name, text):
-    players[name].assert_center_print(text)
-
-
-@then(parsers.parse("{name:w} sees no warning"))
-def _sees_no_warning(players, name):
-    verify(players[name], times=0).center_print(any_)

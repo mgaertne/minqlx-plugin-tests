@@ -34,7 +34,7 @@ Feature: Starting the match automatically after the warmup
   Scenario: A running countdown is not started a second time
     Given Alice joined the "red" team
     When Bob joins the "blue" team
-    Then exactly 1 countdown was started
+    Then the countdown is started only once
 
   Scenario: The countdown is cancelled when too many players leave
     Given Alice joined the "red" team
@@ -46,21 +46,21 @@ Feature: Starting the match automatically after the warmup
     When the match starts
     Then no countdown is running
 
-  Scenario: The countdown keeps at least 30 seconds when the game is about to start
+  Scenario: The countdown keeps at least 30 seconds when the match is about to start
     Given Alice joined the "red" team
-    When the game is about to start
+    When the match is about to start
     Then a countdown of 30 seconds is running
 
-  Scenario: A player who is still loading is put back to the spectators when the game is about to start
+  Scenario: A player who is still loading is put back to the spectators when the match is about to start
     Given Alice joined the "red" team
     And Dave is still loading on the "red" team
-    When the game is about to start
+    When the match is about to start
     Then Dave is put on the "spectator" team
 
   Scenario Outline: The remaining time is kept over a map change, but at least 30 seconds
     Given Alice joined the "red" team
     And the countdown has <left> seconds left
-    And the map changes
+    And the map changed
     When Bob joins the "blue" team
     Then a countdown of <kept> seconds is running
 

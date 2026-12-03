@@ -2,7 +2,7 @@ import threading
 import time
 
 import pytest
-from minqlx_plugin_test import game_start_data, round_end_data, setup_cvars, setup_game_in_progress
+from minqlx_plugin_test import round_end_data, setup_cvars
 from mockito import any_, verify, when2
 from pytest_bdd import given, parsers, scenarios, then
 from pytest_bdd import when as when_step
@@ -87,11 +87,6 @@ def _timeout_ended_after():
     when2(minqlx.get_configstring, 670).thenReturn(str(ROUND_STARTED_AT + 10))
 
 
-@given(parsers.parse('a game of type "{game_type}" on "{mapname}" is in progress'))
-def _game_of_type(game_type, mapname):
-    setup_game_in_progress(game_type=game_type, mapname=mapname)
-
-
 @given("a round has started")
 def _round_starts(plugin, clock):
     minqlx.EVENT_DISPATCHERS["round_start"].dispatch(1)
@@ -101,11 +96,6 @@ def _round_starts(plugin, clock):
 @given("the round ended")
 def _round_ends(plugin):
     minqlx.EVENT_DISPATCHERS["round_end"].dispatch(round_end_data(TEAM_WON="RED", ROUND=1))
-
-
-@given("the match started")
-def _match_starts(plugin):
-    minqlx.EVENT_DISPATCHERS["game_start"].dispatch(game_start_data())
 
 
 @when_step("30 seconds are left in the round")
@@ -133,6 +123,6 @@ def _nothing_is_announced():
     verify(Plugin, times=0).play_sound(any_(str))
 
 
-@then(parsers.parse("the warning waited {seconds:d} seconds"))
-def _warning_waited(clock, seconds):
+@then(parsers.parse("the warning comes after {seconds:d} seconds"))
+def _warning_comes_after(clock, seconds):
     assert clock.sleeps == [seconds]

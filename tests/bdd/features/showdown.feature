@@ -17,8 +17,7 @@ Feature: Deciding a clan arena round with a showdown
     And round 1 has started
 
   Scenario: A crowd against the last standing player triggers a showdown
-    Given 2 more living players are on the blue team
-    And the dice favour a showdown
+    Given everything is set for a showdown
     When Bob dies
     Then everybody is told "^7Nade showdown! Weapons will be restored when ^63^7 players are left standing."
     And Alice is stripped of all weapons
@@ -66,7 +65,7 @@ Feature: Deciding a clan arena round with a showdown
     Then no showdown is announced
 
   Scenario: A team with a single player is too small for a showdown
-    Given Bob is a spectator
+    Given Bob is on the "spectator" team
     And 2 more living players are on the blue team
     And the dice favour a showdown
     When Carol dies
@@ -88,37 +87,32 @@ Feature: Deciding a clan arena round with a showdown
     Then a showdown is announced
 
   Scenario: Nothing happens between the rounds
-    Given 2 more living players are on the blue team
-    And the dice favour a showdown
+    Given everything is set for a showdown
     And the round ended
     When Bob dies
     Then no showdown is announced
 
   Scenario: Nothing happens in the warmup
     Given a game on "campgrounds" is in warmup
-    And 2 more living players are on the blue team
-    And the dice favour a showdown
+    And everything is set for a showdown
     When Bob dies
     Then no showdown is announced
 
   Scenario: Nothing happens in other game types
     Given a "ft" game on "campgrounds" is in progress
-    And 2 more living players are on the blue team
-    And the dice favour a showdown
+    And everything is set for a showdown
     When Bob dies
     Then no showdown is announced
 
   Scenario: Nothing happens without a game
     Given no game is running
-    And 2 more living players are on the blue team
-    And the dice favour a showdown
+    And everything is set for a showdown
     When Bob dies
     Then no showdown is announced
 
   Scenario: Nothing happens on match point
     Given the blue team has 8 points
-    And 2 more living players are on the blue team
-    And the dice favour a showdown
+    And everything is set for a showdown
     When Bob dies
     Then no showdown is announced
 
@@ -130,7 +124,7 @@ Feature: Deciding a clan arena round with a showdown
     Then a showdown is announced
 
   Scenario: Joining a team does not start a showdown
-    Given Eve is a spectator
+    Given Eve is on the "spectator" team
     And Bob is dead on the "red" team
     And 3 more living players are on the blue team
     And the dice favour a showdown
@@ -164,8 +158,7 @@ Feature: Deciding a clan arena round with a showdown
     Then Bob is left untouched
 
   Scenario: The last standing player may get a kamikaze
-    Given 2 more living players are on the blue team
-    And the dice favour a showdown
+    Given everything is set for a showdown
     And the kamikaze roll succeeds
     When Bob dies
     Then Alice holds a kamikaze
@@ -188,8 +181,7 @@ Feature: Deciding a clan arena round with a showdown
     And the countdown announces "4 reds left!"
 
   Scenario: Deaths during the countdown are not announced
-    Given 2 more living players are on the blue team
-    And the dice favour a showdown
+    Given everything is set for a showdown
     And the countdown is held up
     And Bob died
     When Carol dies
@@ -218,7 +210,7 @@ Feature: Deciding a clan arena round with a showdown
     And Carol, Dave and Eve died
     When the countdown is over
     Then the countdown announces "^2FIGHT!"
-    And Alice gets her weapons back
+    And Alice gets the weapons back
     And the server console runs "g_friendlyfire 0"
     And the sound "sound/vo_evil/fight" is played
 
@@ -240,7 +232,7 @@ Feature: Deciding a clan arena round with a showdown
     Given Bob died at noon
     And 40 seconds passed
     When the round ends
-    Then the database records that Alice stood alone for 40 seconds when the round ended at 12:00:40
+    Then Alice's 40 seconds standing alone are recorded for the round ending at 12:00:40
 
   Scenario: Only the first moment of standing alone counts
     Given Bob died at noon
@@ -248,14 +240,14 @@ Feature: Deciding a clan arena round with a showdown
     And Carol died
     And 30 seconds passed
     When the round ends
-    Then the database records that Alice stood alone for 40 seconds when the round ended at 12:00:40
+    Then Alice's 40 seconds standing alone are recorded for the round ending at 12:00:40
 
   Scenario Outline: The record is stored with every version of the Redis driver
     Given the Redis driver has the version <version>
     And Bob died at noon
     And 40 seconds passed
     When the round ends
-    Then the database records that Alice stood alone for 40 seconds when the round ended at 12:00:40
+    Then Alice's 40 seconds standing alone are recorded for the round ending at 12:00:40
 
     Examples:
       | version |

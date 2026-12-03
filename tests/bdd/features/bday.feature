@@ -32,7 +32,7 @@ Feature: Celebrating birthdays
 
   Scenario: A registration expires after two minutes
     Given Bob typed "!bday 20.07."
-    And the delayed tasks run
+    And two minutes passed
     When Bob types "!confirmbday"
     Then Bob is told "^7No pending confirmation for your birthday found. Use ^6!bday [dd.mm.]^7 to register your birthday"
     And the birthday of Bob is not stored yet
@@ -151,7 +151,7 @@ Feature: Celebrating birthdays
 
   Scenario: Nobody is congratulated who picked all maps already
     Given it is Bob's birthday
-    And Bob picked 1 birthday map this year
+    And Bob already picked a birthday map this year
     When Bob has loaded
     Then Bob is not told anything
 
@@ -171,7 +171,7 @@ Feature: Celebrating birthdays
   Scenario: The map can be found by its long name
     Given it is Bob's birthday
     And the maps plugin knows the maps "campgrounds" and "aerowalk"
-    And the database names the map "aerowalk" "Aero Walk Reloaded"
+    And the map "aerowalk" is called "Aero Walk Reloaded"
     When Bob types "!bmap reloaded"
     Then everybody is told "Bob^7 picked aerowalk^7 for her/his birthday"
 
@@ -201,7 +201,7 @@ Feature: Celebrating birthdays
 
   Scenario: Only a limited number of maps can be picked each year
     Given it is Bob's birthday
-    And Bob picked 1 birthday map this year
+    And Bob already picked a birthday map this year
     When Bob types "!bmap aerowalk"
     Then Bob is told "^7Sorry, you already picked enough maps for your birthday!"
 
@@ -219,25 +219,25 @@ Feature: Celebrating birthdays
 
   Scenario: A played birthday map counts for the year
     Given Bob picked the birthday map "campgrounds"
-    When the game ends
-    Then Bob picked 1 birthday map this year
+    When the match ends
+    Then the birthday map counts for Bob this year
 
   Scenario: A birthday map that is replaced by another map does not count
     Given Bob picked the birthday map "campgrounds"
-    And the map changes to "aerowalk"
-    When the game ends
-    Then Bob picked 0 birthday maps this year
+    And the map changed to "aerowalk"
+    When the match ends
+    Then no birthday map counts for Bob this year
 
   Scenario: Staying on the birthday map keeps the pick
     Given Bob picked the birthday map "campgrounds"
-    And the map changes to "campgrounds"
-    When the game ends
-    Then Bob picked 1 birthday map this year
+    And the map changed to "campgrounds"
+    When the match ends
+    Then the birthday map counts for Bob this year
 
   Scenario: Games without a birthday map count nothing
     Given it is Bob's birthday
-    When the game ends
-    Then Bob picked 0 birthday maps this year
+    When the match ends
+    Then no birthday map counts for Bob this year
 
   Scenario: The birthday song is played when the birthday child joins a team
     Given Bob picked the birthday map "campgrounds"

@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from minqlx_plugin_test import fake_runtime, game_end_data, setup_cvars
+from minqlx_plugin_test import fake_runtime, game_end_data, setup_cvars, use_database
 from mockito import any_, mock, verify, when, when2
 from pytest_bdd import given, parsers, scenarios, then
 from pytest_bdd import when as when_step
@@ -44,7 +44,7 @@ def _plugin_loaded(db):
     when2(Plugin.play_sound, any_).thenReturn(True)
     when2(Plugin.stop_sound).thenReturn(None)
     plugin = bday()
-    plugin._db_instance = db
+    use_database(plugin, db)
     return plugin
 
 
@@ -63,15 +63,14 @@ def _database_knows(db, name, steam_id):
     db[NAME_KEY.format(steam_id)] = name
 
 
-@given("the delayed tasks run")
-def _delayed_tasks_run():
+@given("two minutes passed")
+def _two_minutes_passed():
     fake_runtime.run_delayed_tasks()
 
 
-@given(parsers.parse("{name:w} picked {amount:d} birthday map this year"))
-@given(parsers.parse("{name:w} picked {amount:d} birthday maps this year"))
-def _picked_maps(db, name, amount):
-    db[birthday_picks_key(name)] = amount
+@given(parsers.parse("{name:w} already picked a birthday map this year"))
+def _picked_map_this_year(db, name):
+    db[birthday_picks_key(name)] = 1
 
 
 @given(parsers.parse('the maps plugin knows the maps "{first}" and "{second}"'))
@@ -86,8 +85,8 @@ def _maps_manager_plugin(monkeypatch, first, second):
     monkeypatch.setitem(Plugin._loaded_plugins, "maps_manager", maps_manager)
 
 
-@given(parsers.parse('the database names the map "{short}" "{long}"'))
-def _database_names_map(db, short, long):
+@given(parsers.parse('the map "{short}" is called "{long}"'))
+def _map_is_called(db, short, long):
     db.hashes.setdefault(LONG_MAP_NAMES_KEY, {})[short] = long
 
 
@@ -104,7 +103,7 @@ def _picked_birthday_map(db, players, mock_channel, name, mapname):
     minqlx.COMMANDS.handle_input(players[name], f"!bmap {mapname}", mock_channel)
 
 
-@given(parsers.parse('the map changes to "{mapname}"'))
+@given(parsers.parse('the map changed to "{mapname}"'))
 def _map_changes(mapname):
     minqlx.EVENT_DISPATCHERS["map"].dispatch(mapname, "ca")
 
@@ -116,14 +115,9 @@ def _types_in_red_team_chat(players, name, message):
     fake_runtime.join_minqlx_threads()
 
 
-@when_step("the game ends")
-def _game_ends(plugin):
+@when_step("the match ends")
+def _match_ends(plugin):
     minqlx.EVENT_DISPATCHERS["game_end"].dispatch(game_end_data())
-
-
-@when_step(parsers.parse('{name:w} joins the "{team}" team'))
-def _joins_team(plugin, players, name, team):
-    minqlx.EVENT_DISPATCHERS["team_switch"].dispatch(players[name], "spectator", team)
 
 
 @then(parsers.parse('the main chat is told "{text}"'))
@@ -158,10 +152,18 @@ def _server_does_not_change_map():
     verify(Plugin, times=0).change_map(any_)
 
 
-@then(parsers.parse("{name:w} picked {amount:d} birthday map this year"))
-@then(parsers.parse("{name:w} picked {amount:d} birthday maps this year"))
-def _picked_maps_are(db, name, amount):
-    assert int(db.data.get(birthday_picks_key(name), 0)) == amount
+def _picks_this_year(db, name):
+    return int(db.data.get(birthday_picks_key(name), 0))
+
+
+@then(parsers.parse("the birthday map counts for {name:w} this year"))
+def _map_counts(db, name):
+    assert _picks_this_year(db, name) == 1
+
+
+@then(parsers.parse("no birthday map counts for {name:w} this year"))
+def _no_map_counts(db, name):
+    assert _picks_this_year(db, name) == 0
 
 
 @then("the birthday song is played")

@@ -17,7 +17,7 @@ Feature: Rotating spectators into a running match
   Scenario Outline: A spectator who wants into a full match joins the rotation instead
     When Carol tries to join the "<team>" team
     Then Carol is told "Carol^7, we added you to the spec rotation and you will automatically rotate with the weakest player on the losing team."
-    And the team switch is stopped
+    And the join is stopped
     And the spec rotation holds Carol
 
     Examples:
@@ -29,36 +29,36 @@ Feature: Rotating spectators into a running match
   Scenario: A player in the rotation cannot join before their turn
     Given Carol tried to join the "red" team
     When Carol tries to join the "blue" team
-    Then the team switch is stopped
+    Then the join is stopped
     And Carol is told "Carol^7, we added you to the spec rotation and you will automatically rotate with the weakest player on the losing team."
 
   Scenario: Further spectators may join while somebody is in the rotation
     Given Carol tried to join the "red" team
     When Dave tries to join the "red" team
-    Then the team switch is allowed
+    Then the join is allowed
     And the spec rotation holds Carol
 
   Scenario: Teams with uneven sizes can be joined freely
     Given Dave is on the "red" team
     When Carol tries to join the "blue" team
-    Then the team switch is allowed
+    Then the join is allowed
     And the spec rotation is empty
 
   Scenario: Going to the spectators is never stopped
     When Dave tries to join the "spectator" team
-    Then the team switch is allowed
+    Then the join is allowed
     And the spec rotation is empty
 
   Scenario: The warmup is left alone
     Given a game on "campgrounds" is in warmup
     When Carol tries to join the "red" team
-    Then the team switch is allowed
+    Then the join is allowed
     And the spec rotation is empty
 
   Scenario Outline: The rotation steps aside when the balance plugin ignores the situation
     Given the balance plugin "<plugin>" ignores the situation
     When Carol tries to join the "red" team
-    Then the team switch is allowed
+    Then the join is allowed
     And the spec rotation is empty
 
     Examples:
@@ -91,24 +91,24 @@ Feature: Rotating spectators into a running match
 
   Scenario: Uneven teams at the countdown put every player into the rotation
     Given Dave is on the "red" team
-    And a game on "campgrounds" is counting down
+    And the game is counting down
     When the countdown runs
     Then the spec rotation holds Alice, Dave and Bob
 
   Scenario: Even teams at the countdown start without a rotation
-    Given a game on "campgrounds" is counting down
+    Given the game is counting down
     When the countdown runs
     Then the spec rotation is empty
 
   Scenario: Players who start the match leave the rotation
     Given Dave is on the "red" team
-    And a game on "campgrounds" is counting down
+    And the game is counting down
     And the countdown ran
-    When the game starts
+    When the match starts
     Then the spec rotation is empty
 
   Scenario: A player who goes to the spectators during the countdown rotates next round
-    Given a game on "campgrounds" is counting down
+    Given the game is counting down
     And the countdown ran
     When Alice switches to the "spectator" team from the "red" team
     Then Alice is told "Alice^7, you will automatically rotate with the weakest player on the losing team next round."
@@ -180,12 +180,12 @@ Feature: Rotating spectators into a running match
     And Carol waits in the spec rotation
     And the red team fell back from 3 to 1 points after round 1
     When Dave switches to the "red" team from the "spectator" team
-    Then the red team gained 2 points
+    Then the red team gains 2 points
 
   Scenario: A team score that fell back is restored when a round ends
     Given the red team fell back from 3 to 1 points after round 1
     When round 2 ends in a draw
-    Then the red team gained 2 points
+    Then the red team gains 2 points
 
   Scenario: A returning player gets the score back
     Given Carol finished round 1 on the "blue" team with a score of 5
@@ -202,7 +202,7 @@ Feature: Rotating spectators into a running match
 
   Scenario: The countdown leaves the rotation empty while the balance plugin ignores the situation
     Given Dave is on the "red" team
-    And a game on "campgrounds" is counting down
+    And the game is counting down
     And the balance plugin ignores the situation
     When the countdown runs
     Then the spec rotation is empty
@@ -387,7 +387,7 @@ Feature: Rotating spectators into a running match
     And the blue team has 2 points
     When round 1 ends with a win for red
     Then Eve takes Bob's place on the "blue" team
-    And the blue team lost 2 points
+    And the blue team loses 2 points
 
   Scenario: Nothing is swapped once the round limit is reached
     Given Eve waits in the spec rotation

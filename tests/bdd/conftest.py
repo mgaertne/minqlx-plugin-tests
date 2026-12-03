@@ -1,3 +1,4 @@
+import inspect
 from fnmatch import fnmatch
 
 import pytest
@@ -6,12 +7,15 @@ from minqlx_plugin_test import (
     PLAYER_NAME,
     assert_plugin_sent_to_console,
     connected_players,
+    editable_game,
     fake_player,
     fake_runtime,
+    game_start_data,
     setup_cvar,
     setup_game_in_progress,
     setup_game_in_warmup,
     table_rows,
+    use_database,
 )
 from mockito import any_, mock, verify, when, when2
 from mockito.matchers import matches
@@ -136,14 +140,18 @@ def _server_owner(name):
 def _nobody_is_admin(plugin):
     db = mock(strict=False)
     when(db).get_permission(any_).thenReturn(0)
-    plugin.database = Redis
-    plugin._db_instance = db
+    use_database(plugin, db, Redis)
     return plugin
 
 
 @given(parsers.parse('a game on "{mapname}" is in progress'))
 def _game_in_progress(mapname):
     setup_game_in_progress(mapname=mapname)
+
+
+@given(parsers.parse('a "{game_type}" game on "{mapname}" is in progress'))
+def _game_of_type_in_progress(game_type, mapname):
+    setup_game_in_progress(game_type=game_type, mapname=mapname)
 
 
 @given(parsers.parse('a game on "{mapname}" is in warmup'))
@@ -156,11 +164,66 @@ def _no_game_is_running():
     when2(minqlx.Game).thenRaise(minqlx.NonexistentGameError("no game"))
 
 
+@given("the match started")
+@when_step("the match starts")
+def _match_starts(plugin):
+    minqlx.EVENT_DISPATCHERS["game_start"].dispatch(game_start_data())
+
+
+@given("the map changed")
+@when_step("the map changes")
+def _map_changes(plugin):
+    minqlx.EVENT_DISPATCHERS["map"].dispatch("aerowalk", "ca")
+
+
+@given("a new game is counting down")
+def _new_game_counts_down(plugin):
+    minqlx.EVENT_DISPATCHERS["game_countdown"].dispatch()
+
+
+@given(parsers.parse("the {team} team has {points:d} points"))
+def _team_has_points(team, points):
+    setattr(editable_game(), f"{team}_score", points)
+
+
+@given(parsers.parse("the score is red {red:d}, blue {blue:d}"))
+def _score_is(red, blue):
+    game = editable_game()
+    game.red_score = red
+    game.blue_score = blue
+
+
+@when_step(parsers.parse('the "{team}" team wins a round'))
+def _team_wins_a_round(plugin, team):
+    inspect.unwrap(plugin.handle_round_end)(plugin, {"TEAM_WON": team.upper(), "ROUND": 1})
+
+
 @given(parsers.parse('{name} typed "{message}"'))
 @when_step(parsers.parse('{name} types "{message}"'))
 def _types(players, mock_channel, name, message):
     minqlx.COMMANDS.handle_input(players[name], message, mock_channel)
     fake_runtime.join_minqlx_threads()
+
+
+@when_step(parsers.parse('{name:w} sends the client command "{command}"'), target_fixture="command_result")
+def _sends_client_command(plugin, players, name, command):
+    result = minqlx.EVENT_DISPATCHERS["client_command"].dispatch(players[name], command)
+    fake_runtime.join_minqlx_threads()
+    return result
+
+
+@given(parsers.parse('a vote "{vote}" is running'))
+def _vote_is_running(vote):
+    when2(minqlx.get_configstring, 9).thenReturn(vote)
+    when2(minqlx.get_configstring, 10).thenReturn("5")
+    when2(minqlx.get_configstring, 11).thenReturn("1")
+
+
+@given(parsers.parse('{name:w} joined the "{team}" team'))
+@when_step(parsers.parse('{name:w} joins the "{team}" team'))
+def _joins_team(plugin, players, name, team):
+    players[name].team = team
+    minqlx.EVENT_DISPATCHERS["team_switch"].dispatch(players[name], "spectator", team)
 
 
 @when_step(parsers.parse("{name:w} has loaded"))
@@ -172,6 +235,16 @@ def _has_loaded(plugin, players, name):
 @then(parsers.parse('{name:Player} is told "{text}"', extra_types=PLAYER_NAME))
 def _is_told(players, name, text):
     players[name].assert_was_told(text.replace("\\n", "\n"))
+
+
+@then(parsers.parse('{name:w} sees "{text}"'))
+def _sees(players, name, text):
+    players[name].assert_center_print(text)
+
+
+@then(parsers.parse("{name:w} sees no message"))
+def _sees_no_message(players, name):
+    verify(players[name], times=0).center_print(any_)
 
 
 @then(parsers.parse("{name:w} is not told anything"))
@@ -209,6 +282,17 @@ def _everybody_is_not_told(text):
 def _everybody_is_told_all(datatable):
     for row in table_rows(datatable):
         assert_plugin_sent_to_console(row["message"])
+
+
+@then(parsers.parse("{name:w} votes yes for it"))
+def _votes_yes(players, name):
+    verify(minqlx).client_command(players[name].id, "vote yes")
+
+
+@then(parsers.parse("{name:w} is announced as the caller and votes yes"))
+def _announced_caller_votes_yes(players, name):
+    assert_plugin_sent_to_console(f"{name}^7 called a vote.")
+    _votes_yes(players, name)
 
 
 @then("the vote is taken over by the plugin")

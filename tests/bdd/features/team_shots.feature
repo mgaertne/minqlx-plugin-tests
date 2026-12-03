@@ -25,20 +25,20 @@ Feature: Punishing team damage
     Given Alice hit Bob for 50 points with rocket splash
     And 1500 milliseconds passed
     When Alice hits Bob for 50 points with rocket splash
-    Then Alice sees the warning "^1watch your fire!"
+    Then Alice sees "^1watch your fire!"
 
   Scenario: A second hit after a while does not warn
     Given Alice hit Bob for 50 points with rocket splash
     And 2500 milliseconds passed
     When Alice hits Bob for 50 points with rocket splash
-    Then Alice sees no warning
+    Then Alice sees no message
 
   Scenario: The countdown of a new game forgets earlier hits
     Given Alice hit Bob for 50 points with rocket splash
     And a new game is counting down
     And 500 milliseconds passed
     When Alice hits Bob for 50 points with rocket splash
-    Then Alice sees no warning
+    Then Alice sees no message
 
   Scenario: Hurting an opponent is fine
     When Alice hits Carol for 50 points with rocket splash

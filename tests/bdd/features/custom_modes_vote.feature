@@ -28,15 +28,15 @@ Feature: Switching the game mode between PQL and VQL
 
   Scenario: A new map starts in the default mode again
     Given the server runs in "pql" mode
-    When a new map is loaded
+    When the map changes
     Then the server console is set to "dmflags 28"
     And everybody is told "VQL settings loaded!"
 
   Scenario: A player calls a vote for another mode
     When Alice calls the vote "mode pql"
-    Then the vote is taken over by the plugin
-    And Alice votes yes for it
-    And everybody is told "Alice^7 called a vote."
+    Then the vote "mode pql" is started
+    And Alice is announced as the caller and votes yes
+    And the vote is taken over by the plugin
 
   Scenario: Voting for the mode that is already running is stopped
     When Alice calls the vote "mode vql"

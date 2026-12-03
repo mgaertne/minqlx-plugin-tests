@@ -11,8 +11,8 @@ from minqlx_plugin_test import (
     fake_runtime,
     round_end_data,
     setup_cvars,
-    setup_game_in_progress,
     table_rows,
+    use_database,
 )
 from mockito import any_, spy2, verify, when, when2
 from mockito.matchers import matches
@@ -108,7 +108,7 @@ def _server():
 def load_plugin(db, **cvars):
     setup_cvars({**CVARS, **cvars})
     plugin = showdown()
-    plugin._db_instance = db
+    use_database(plugin, db)
     return plugin
 
 
@@ -145,11 +145,6 @@ def _plugin_loaded_with_votes(db):
     return load_plugin(db, qlx_showdown_vote="1", qlx_showdown_random_weapons="gl")
 
 
-@given(parsers.parse('a "{game_type}" game on "{mapname}" is in progress'))
-def _game_of_type_in_progress(game_type, mapname):
-    setup_game_in_progress(game_type=game_type, mapname=mapname)
-
-
 @given(parsers.parse("round {number:d} has started"))
 def _round_started(number):
     minqlx.EVENT_DISPATCHERS["round_start"].dispatch(number)
@@ -162,11 +157,6 @@ def _round_ends():
     fake_runtime.run_delayed_tasks()
 
 
-@given(parsers.parse("the {team} team has {points:d} points"))
-def _team_has_points(team, points):
-    setattr(minqlx.Game(), f"{team}_score", points)
-
-
 @given(parsers.parse('{name:w} is alive on the "{team}" team'))
 def _is_alive_on_team(players, name, team):
     stand_on(players[name], team, alive=True)
@@ -177,9 +167,9 @@ def _is_dead_on_team(players, name, team):
     stand_on(players[name], team, alive=False)
 
 
-@given(parsers.parse("{name:w} is a spectator"))
-def _is_spectator(players, name):
-    stand_on(players[name], "spectator", alive=False)
+@given(parsers.parse('{name:w} is on the "{team}" team'))
+def _is_on_team(players, name, team):
+    stand_on(players[name], team, alive=team != "spectator")
 
 
 @given("the lineup is:")
@@ -224,6 +214,12 @@ def _has_permission_level(db, players, name, level):
 @given("the dice favour a showdown")
 def _dice_favour(dice):
     dice.roll = 1
+
+
+@given("everything is set for a showdown")
+def _set_for_showdown(players, dice):
+    _more_living_players(players, 2, "blue")
+    _dice_favour(dice)
 
 
 @given(parsers.parse("the dice roll {roll:d}"))
@@ -290,12 +286,6 @@ def _switches_team(plugin, players, name, team):
     old_team = players[name].team
     players[name].team = team
     minqlx.EVENT_DISPATCHERS["team_switch"].dispatch(players[name], old_team, team)
-
-
-@when_step(parsers.parse('{name:w} joins the "{team}" team'))
-def _joins_team(plugin, players, name, team):
-    players[name].team = team
-    minqlx.EVENT_DISPATCHERS["team_switch"].dispatch(players[name], "spectator", team)
 
 
 @given("the countdown is held up")
@@ -375,7 +365,7 @@ def _holds_no_kamikaze(players, name):
     assert players[name].holdable is None
 
 
-@then(parsers.parse("{name:w} gets her weapons back"))
+@then(parsers.parse("{name:w} gets the weapons back"))
 def _gets_weapons_back(clock, players, name):
     flush_game_frames(clock)
     verify(minqlx).set_weapons(players[name].id, ORIGINAL_WEAPONS)
@@ -383,12 +373,7 @@ def _gets_weapons_back(clock, players, name):
 
 @then(parsers.parse("{name:w} is slapped for {damage:d} damage"))
 def _is_slapped(players, name, damage):
-    verify(players[name]).slap(damage=int(damage))
-
-
-@then(parsers.parse('{name:w} sees "{text}" in the middle of the screen'))
-def _sees_in_the_middle(players, name, text):
-    verify(players[name]).center_print(text)
+    verify(players[name]).slap(damage=damage)
 
 
 @then(parsers.parse('the server console runs "{command}"'))
@@ -439,10 +424,7 @@ def _countdown_announces(clock, text):
 
 
 @then(
-    parsers.parse(
-        "the database records that {name:w} stood alone for {seconds:d} seconds "
-        "when the round ended at 12:00:{second:d}"
-    )
+    parsers.parse("{name:w}'s {seconds:d} seconds standing alone are recorded for the round ending at 12:00:{second:d}")
 )
 def _database_records_standing_time(db, players, name, seconds, second):
     ended_at = NOON.replace(second=second).timestamp()

@@ -43,7 +43,7 @@ def _listed(player_info, players, name, privacy):
 
 
 @when_step(
-    parsers.parse('{name:w} tries to join the "{team}" team from spectators'),
+    parsers.parse('{name:w} tries to join the "{team}" team'),
     target_fixture="join_allowed",
 )
 def _tries_to_join(players, name, team):
@@ -51,7 +51,7 @@ def _tries_to_join(players, name, team):
 
 
 @when_step(
-    parsers.parse('{name:w} tries to join the "{team}" team from spectators {times:d} times'),
+    parsers.parse('{name:w} tries to join the "{team}" team {times:d} times'),
     target_fixture="join_allowed",
 )
 def _tries_to_join_repeatedly(players, name, team, times):
