@@ -48,6 +48,13 @@ def _team_has_points(team, points):
     setattr(minqlx.Game(), f"{team}_score", points)
 
 
+@given(parsers.parse("the {team} team fell back from {before:d} to {after:d} points after round {number:d}"))
+def _team_fell_back(plugin, team, before, after, number):
+    _team_has_points(team, before)
+    _round_ends_in_draw(plugin, number)
+    _team_has_points(team, after)
+
+
 @given(parsers.parse("{name:w} has {games:d} games completed"))
 def _has_games(db, players, name, games):
     db[f"minqlx:players:{players[name].steam_id}:games_completed"] = games
@@ -163,6 +170,12 @@ def _is_not_told(players, name):
 @then(parsers.parse('{name:w} is put on the "{team}" team'))
 def _is_put_on_team(players, name, team):
     players[name].assert_was_put_on(team)
+
+
+@then(parsers.parse('{newcomer:w} takes {name:w}\'s place on the "{team}" team'))
+def _takes_place(players, newcomer, name, team):
+    players[newcomer].assert_was_put_on(team)
+    players[name].assert_was_put_on("spectator")
 
 
 @then(parsers.parse("{name:w} is not put on any team"))

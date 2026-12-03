@@ -242,7 +242,6 @@ def _kamikaze_roll(dice):
     dice.kamikaze = 0.1
 
 
-@given("the clock shows noon on the 15th of June 2025")
 def _clock_shows_noon(clock):
     clock.now = NOON.timestamp()
 
@@ -274,6 +273,18 @@ def _dies(plugin, players, name):
     _kill(players[name])
 
 
+@given(parsers.parse("{name:w}'s death put the fate of {target:w} to the vote"))
+def _death_started_vote(plugin, players, name, target):
+    _kill(players[name])
+
+
+@given(parsers.parse("{first:w} and {second:w} voted for a showdown"))
+def _voted_for_showdown(plugin, players, mock_channel, first, second):
+    for name in (first, second):
+        minqlx.COMMANDS.handle_input(players[name], "!showdown", mock_channel)
+    fake_runtime.join_minqlx_threads()
+
+
 @given(parsers.parse("{names} and {last:w} died"))
 def _all_died(plugin, players, names, last):
     for name in [*names.split(", "), last]:
@@ -302,6 +313,18 @@ def _countdown_is_held_up(clock):
 @when_step("the countdown is over")
 def _countdown_is_over(clock):
     flush_game_frames(clock)
+
+
+@given(parsers.parse("the showdown after {name:w}'s death is under way"))
+def _showdown_under_way(plugin, players, dice, clock, name):
+    _death_decided_showdown(plugin, players, dice, name, "started")
+    _countdown_is_over(clock)
+
+
+@given(parsers.parse("{name:w} died at noon"))
+def _died_at_noon(plugin, players, clock, name):
+    _clock_shows_noon(clock)
+    _kill(players[name])
 
 
 @then("a showdown is announced")

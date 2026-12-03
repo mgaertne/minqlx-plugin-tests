@@ -53,6 +53,11 @@ def _birthday_is(db, name, birthday):
     db[BDAY_KEY.format(STEAM_IDS[name])] = birthday
 
 
+@given(parsers.parse("it is {name:w}'s birthday"))
+def _birthday_is_today(db, name):
+    _birthday_is(db, name, f"{NOW.day}.{NOW.month}.")
+
+
 @given(parsers.parse('the database knows "{name}" with the Steam ID {steam_id:d}'))
 def _database_knows(db, name, steam_id):
     db[NAME_KEY.format(steam_id)] = name
@@ -93,8 +98,9 @@ def _karaoke_loaded(monkeypatch):
     return karaoke
 
 
-@given(parsers.parse('{name:w} picked the map "{mapname}"'))
-def _picked_map(players, mock_channel, name, mapname):
+@given(parsers.parse('{name:w} picked the birthday map "{mapname}"'))
+def _picked_birthday_map(db, players, mock_channel, name, mapname):
+    _birthday_is_today(db, name)
     minqlx.COMMANDS.handle_input(players[name], f"!bmap {mapname}", mock_channel)
 
 

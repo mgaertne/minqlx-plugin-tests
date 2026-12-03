@@ -178,16 +178,12 @@ Feature: Rotating spectators into a running match
   Scenario: A returning player brings back the team score
     Given Dave is on the "red" team
     And Carol waits in the spec rotation
-    And the red team has 3 points
-    And round 1 ended in a draw
-    And the red team has 1 points
+    And the red team fell back from 3 to 1 points after round 1
     When Dave switches to the "red" team from the "spectator" team
     Then the red team gained 2 points
 
   Scenario: A team score that fell back is restored when a round ends
-    Given the red team has 3 points
-    And round 1 ended in a draw
-    And the red team has 1 points
+    Given the red team fell back from 3 to 1 points after round 1
     When round 2 ends in a draw
     Then the red team gained 2 points
 
@@ -341,8 +337,7 @@ Feature: Rotating spectators into a running match
       | Carol  | blue | 20     |
       | Dave   | red  | 0      |
     When round 2 ends with a win for red
-    Then Eve is put on the "blue" team
-    And Carol is put on the "spectator" team
+    Then Eve takes Carol's place on the "blue" team
     And everybody is told "Replacing player with fewest round damage on team ^4blue^7 Carol^7 with the next player from the rotation Eve^7."
     And Carol is told "Carol^7, you will automatically rotate with the weakest player on the losing team next round."
     And the spec rotation holds Carol
@@ -356,8 +351,7 @@ Feature: Rotating spectators into a running match
       | Carol  | blue | 0      |
       | Dave   | red  | 80     |
     When round 2 ends with a win for blue
-    Then Eve is put on the "red" team
-    And Alice is put on the "spectator" team
+    Then Eve takes Alice's place on the "red" team
 
   Scenario: A drawn round swaps nobody
     Given Eve waits in the spec rotation
@@ -392,8 +386,7 @@ Feature: Rotating spectators into a running match
     Given Eve waits in the spec rotation
     And the blue team has 2 points
     When round 1 ends with a win for red
-    Then Eve is put on the "blue" team
-    And Bob is put on the "spectator" team
+    Then Eve takes Bob's place on the "blue" team
     And the blue team lost 2 points
 
   Scenario: Nothing is swapped once the round limit is reached

@@ -27,8 +27,7 @@ Feature: Custom call votes
   Scenario: The thrufloors vote needs on or off
     When Alice calls the vote "thrufloors maybe"
     Then Alice is told "^2/cv thrufloors [on/off]^7 is the usage for this callvote command."
-    And no vote is started
-    And the vote is taken over by the plugin
+    And the plugin refuses the vote
 
   Scenario Outline: A player can be voted into the spectators by name or Steam ID
     When Alice calls the vote "spec <target>"
@@ -46,14 +45,12 @@ Feature: Custom call votes
     Given Bob is on the "spectator" team
     When Alice calls the vote "spec Bob"
     Then Alice is told "Player Bob^7 is already in the spectators."
-    And no vote is started
-    And the vote is taken over by the plugin
+    And the plugin refuses the vote
 
   Scenario Outline: Nobody matching the name is reported
     When Alice calls the vote "<vote> Zoe"
     Then Alice is told "Sorry, but no players matched your tokens: Zoe."
-    And no vote is started
-    And the vote is taken over by the plugin
+    And the plugin refuses the vote
 
     Examples:
       | vote |
@@ -64,8 +61,7 @@ Feature: Custom call votes
     When Alice calls the vote "spec a"
     Then Alice is told "A total of ^62^7 players matched for a:"
     And Alice is told "  0^6:^7 Alice\n  2^6:^7 Carol"
-    And no vote is started
-    And the vote is taken over by the plugin
+    And the plugin refuses the vote
 
   Scenario: A player can be call-voted silent
     When Alice calls the vote "mute Bob"
@@ -83,16 +79,14 @@ Feature: Custom call votes
     Given a game on "campgrounds" is in progress
     When Alice calls the vote "allready"
     Then Alice is told "The game is already in progress."
-    And no vote is started
-    And the vote is taken over by the plugin
+    And the plugin refuses the vote
 
   Scenario: Spectators are told when they may not call votes
     Given spectators are not allowed to call votes
     And Alice is on the "spectator" team
     When Alice calls the vote "thrufloors off"
     Then Alice is told "You are not allowed to call a vote as spectator."
-    And no vote is started
-    And the vote is passed on to the server
+    And the vote is left to the server
 
   Scenario: Spectators may call votes when the server allows it
     Given Alice is on the "spectator" team
@@ -102,10 +96,8 @@ Feature: Custom call votes
   Scenario: A running vote is left alone
     Given a vote "kick Bob" is running
     When Alice calls the vote "thrufloors off"
-    Then no vote is started
-    And the vote is passed on to the server
+    Then the vote is left to the server
 
   Scenario: Votes of the game are left alone
     When Alice calls the vote "map campgrounds"
-    Then no vote is started
-    And the vote is passed on to the server
+    Then the vote is left to the server

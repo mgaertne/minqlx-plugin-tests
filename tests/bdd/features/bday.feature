@@ -139,7 +139,7 @@ Feature: Celebrating birthdays
     Then the main chat is told "Next birthday: Bob^7 (20.7.) in 35 days."
 
   Scenario: The birthday child is congratulated on connecting
-    Given the birthday of Bob is "15.6."
+    Given it is Bob's birthday
     When Bob has loaded
     Then everybody is told "It's Bob^7's birthday today! Congratulate her/him!"
     And Bob is told "Happy Birthday! You can pick a birthday map by using ^6!bmap^7 <mapname>!"
@@ -150,39 +150,39 @@ Feature: Celebrating birthdays
     Then Bob is not told anything
 
   Scenario: Nobody is congratulated who picked all maps already
-    Given the birthday of Bob is "15.6."
+    Given it is Bob's birthday
     And Bob picked 1 birthday map this year
     When Bob has loaded
     Then Bob is not told anything
 
   Scenario: The birthday child picks a map
-    Given the birthday of Bob is "15.6."
+    Given it is Bob's birthday
     And the maps plugin knows the maps "campgrounds" and "aerowalk"
     When Bob types "!bmap aerowalk"
     Then everybody is told "Bob^7 picked aerowalk^7 for her/his birthday"
     And the server changes to "aerowalk ca" three seconds later
 
   Scenario: The map can be abbreviated
-    Given the birthday of Bob is "15.6."
+    Given it is Bob's birthday
     And the maps plugin knows the maps "campgrounds" and "aerowalk"
     When Bob types "!bmap aerow"
     Then everybody is told "Bob^7 picked aerowalk^7 for her/his birthday"
 
   Scenario: The map can be found by its long name
-    Given the birthday of Bob is "15.6."
+    Given it is Bob's birthday
     And the maps plugin knows the maps "campgrounds" and "aerowalk"
     And the database names the map "aerowalk" "Aero Walk Reloaded"
     When Bob types "!bmap reloaded"
     Then everybody is told "Bob^7 picked aerowalk^7 for her/his birthday"
 
   Scenario: The map is found with the map manager as well
-    Given the birthday of Bob is "15.6."
+    Given it is Bob's birthday
     And the maps_manager plugin knows the maps "campgrounds" and "aerowalk"
     When Bob types "!bmap aerow"
     Then everybody is told "Bob^7 picked aerowalk^7 for her/his birthday"
 
   Scenario: An ambiguous map is not picked
-    Given the birthday of Bob is "15.6."
+    Given it is Bob's birthday
     And the maps plugin knows the maps "campgrounds" and "campfire"
     When Bob types "!bmap camp"
     Then Bob is told "More than one map matched your criteria:"
@@ -200,88 +200,79 @@ Feature: Celebrating birthdays
     Then Bob is told "^7Nice try, but it's not your birthday. You can't pick your birthday map now!"
 
   Scenario: Only a limited number of maps can be picked each year
-    Given the birthday of Bob is "15.6."
+    Given it is Bob's birthday
     And Bob picked 1 birthday map this year
     When Bob types "!bmap aerowalk"
     Then Bob is told "^7Sorry, you already picked enough maps for your birthday!"
 
   Scenario: The map needs to be named
-    Given the birthday of Bob is "15.6."
+    Given it is Bob's birthday
     When Bob types "!bmap"
     Then the channel is told the usage of the command
 
   Scenario: Maps can only be picked in the warmup
-    Given the birthday of Bob is "15.6."
+    Given it is Bob's birthday
     And a game on "campgrounds" is in progress
     When Bob types "!bmap aerowalk"
     Then Bob is told "^7Sorry, you can only pick your birthday map during warmup!"
     And the server does not change the map
 
   Scenario: A played birthday map counts for the year
-    Given the birthday of Bob is "15.6."
-    And Bob picked the map "campgrounds"
+    Given Bob picked the birthday map "campgrounds"
     When the game ends
     Then Bob picked 1 birthday map this year
 
   Scenario: A birthday map that is replaced by another map does not count
-    Given the birthday of Bob is "15.6."
-    And Bob picked the map "campgrounds"
+    Given Bob picked the birthday map "campgrounds"
     And the map changes to "aerowalk"
     When the game ends
     Then Bob picked 0 birthday maps this year
 
   Scenario: Staying on the birthday map keeps the pick
-    Given the birthday of Bob is "15.6."
-    And Bob picked the map "campgrounds"
+    Given Bob picked the birthday map "campgrounds"
     And the map changes to "campgrounds"
     When the game ends
     Then Bob picked 1 birthday map this year
 
   Scenario: Games without a birthday map count nothing
-    Given the birthday of Bob is "15.6."
+    Given it is Bob's birthday
     When the game ends
     Then Bob picked 0 birthday maps this year
 
   Scenario: The birthday song is played when the birthday child joins a team
-    Given the birthday of Bob is "15.6."
-    And Bob picked the map "campgrounds"
+    Given Bob picked the birthday map "campgrounds"
     When Bob joins the "red" team
     Then the birthday song is played
 
   Scenario: The karaoke plugin sings the birthday song when it is loaded
-    Given the birthday of Bob is "15.6."
-    And Bob picked the map "campgrounds"
+    Given Bob picked the birthday map "campgrounds"
     And the karaoke plugin is loaded
     When Bob joins the "blue" team
     Then the karaoke plugin sings "happybirthday"
 
   Scenario: Other players joining do not start the song
-    Given the birthday of Bob is "15.6."
-    And Bob picked the map "campgrounds"
+    Given Bob picked the birthday map "campgrounds"
     When Carol joins the "red" team
     Then no birthday song is played
 
   Scenario: Joining the spectators does not start the song
-    Given the birthday of Bob is "15.6."
-    And Bob picked the map "campgrounds"
+    Given Bob picked the birthday map "campgrounds"
     When Bob joins the "spectator" team
     Then no birthday song is played
 
   Scenario: The song is not played once the match is running
-    Given the birthday of Bob is "15.6."
-    And Bob picked the map "campgrounds"
+    Given Bob picked the birthday map "campgrounds"
     And a game on "campgrounds" is in progress
     When Bob joins the "red" team
     Then no birthday song is played
 
   Scenario: The song is not played without a birthday map
-    Given the birthday of Bob is "15.6."
+    Given it is Bob's birthday
     When Bob joins the "red" team
     Then no birthday song is played
 
   Scenario: The song is not played on another map
-    Given the birthday of Bob is "15.6."
-    And Bob picked the map "campgrounds"
+    Given Bob picked the birthday map "campgrounds"
     And a game on "aerowalk" is in warmup
     When Bob joins the "red" team
     Then no birthday song is played

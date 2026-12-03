@@ -169,8 +169,7 @@ Feature: Deciding a clan arena round with a showdown
     And Carol holds no kamikaze
 
   Scenario: Every death in the showdown is announced
-    Given Bob's death started a showdown
-    And the countdown is over
+    Given the showdown after Bob's death is under way
     When Carol dies
     Then everybody is told "^7Nade showdown! Kill ^62^7 more enemies to restore weapons"
     And the countdown announces "4 blues left!"
@@ -203,8 +202,7 @@ Feature: Deciding a clan arena round with a showdown
     Then the sound "sound/vo/humiliation1" is played
 
   Scenario: The weapons are restored when few opponents are left
-    Given Bob's death started a showdown
-    And the countdown is over
+    Given the showdown after Bob's death is under way
     And Carol and Dave died
     When Eve dies
     Then Alice is stripped of all weapons
@@ -213,8 +211,7 @@ Feature: Deciding a clan arena round with a showdown
     And the countdown announces "^3Restoring weapons in 5"
 
   Scenario: Everybody gets the weapons back when the restoring countdown is over
-    Given Bob's death started a showdown
-    And the countdown is over
+    Given the showdown after Bob's death is under way
     And Carol, Dave and Eve died
     When the countdown is over
     Then the countdown announces "^2FIGHT!"
@@ -223,8 +220,7 @@ Feature: Deciding a clan arena round with a showdown
     And the sound "sound/vo_evil/fight" is played
 
   Scenario: The showdown ends with the round
-    Given Bob's death started a showdown
-    And the countdown is over
+    Given the showdown after Bob's death is under way
     When the round ends
     Then the server console runs "g_friendlyfire 0"
     And the server console runs "g_guidedRocket 0"
@@ -232,22 +228,19 @@ Feature: Deciding a clan arena round with a showdown
     And the sounds are stopped
 
   Scenario: The music goes on when the last round ends
-    Given Bob's death started a showdown
-    And the countdown is over
+    Given the showdown after Bob's death is under way
     And the blue team has 8 points
     When the round ends
     Then the sounds are not stopped
 
   Scenario: The time the last player stood alone is recorded
-    Given the clock shows noon on the 15th of June 2025
-    And Bob died
+    Given Bob died at noon
     And 40 seconds passed
     When the round ends
     Then the database records that Alice stood alone for 40 seconds when the round ended at 12:00:40
 
   Scenario: Only the first moment of standing alone counts
-    Given the clock shows noon on the 15th of June 2025
-    And Bob died
+    Given Bob died at noon
     And 10 seconds passed
     And Carol died
     And 30 seconds passed
@@ -255,9 +248,8 @@ Feature: Deciding a clan arena round with a showdown
     Then the database records that Alice stood alone for 40 seconds when the round ended at 12:00:40
 
   Scenario Outline: The record is stored with every version of the Redis driver
-    Given the clock shows noon on the 15th of June 2025
-    And the Redis driver has the version <version>
-    And Bob died
+    Given the Redis driver has the version <version>
+    And Bob died at noon
     And 40 seconds passed
     When the round ends
     Then the database records that Alice stood alone for 40 seconds when the round ended at 12:00:40

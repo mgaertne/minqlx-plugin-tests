@@ -39,7 +39,6 @@ def _vote_is_started(command, display):
     verify(minqlx).callvote(command, display)
 
 
-@then("no vote is started")
 def _no_vote_is_started():
     verify(minqlx, times=0).callvote(any_, any_)
 
@@ -59,6 +58,13 @@ def _vote_is_taken_over(vote_called_result):
     assert vote_called_result is False
 
 
-@then("the vote is passed on to the server")
-def _vote_is_passed_on(vote_called_result):
+@then("the plugin refuses the vote")
+def _plugin_refuses_vote(vote_called_result):
+    _no_vote_is_started()
+    _vote_is_taken_over(vote_called_result)
+
+
+@then("the vote is left to the server")
+def _vote_is_left_to_server(vote_called_result):
+    _no_vote_is_started()
     assert vote_called_result is not False
