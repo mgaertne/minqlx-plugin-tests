@@ -4,6 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 from minqlx_plugin_test import (
+    PLAYER_NAME,
     assert_plugin_played_sound,
     connected_players,
     death_data,
@@ -26,8 +27,6 @@ from showdown import ALL_WEAPONS, showdown
 
 scenarios("features/showdown.feature", "features/showdown_votes.feature", "features/showdown_to_the_end.feature")
 
-NAMES = "Alice|Bob|Carol|Dave|Eve"
-TEAMS = "red|blue|spectator"
 NOON = datetime.datetime(2025, 6, 15, 12, 0)
 CVARS = {
     "qlx_commandPrefix": "!",
@@ -169,17 +168,17 @@ def _team_has_points(team, points):
     setattr(minqlx.Game(), f"{team}_score", points)
 
 
-@given(parsers.re(rf'(?P<name>{NAMES}) is alive on the "(?P<team>{TEAMS})" team'))
+@given(parsers.parse('{name:w} is alive on the "{team}" team'))
 def _is_alive_on_team(players, name, team):
     stand_on(players[name], team, alive=True)
 
 
-@given(parsers.re(rf'(?P<name>{NAMES}) is dead on the "(?P<team>{TEAMS})" team'))
+@given(parsers.parse('{name:w} is dead on the "{team}" team'))
 def _is_dead_on_team(players, name, team):
     stand_on(players[name], team, alive=False)
 
 
-@given(parsers.re(rf"(?P<name>{NAMES}) is a spectator"))
+@given(parsers.parse("{name:w} is a spectator"))
 def _is_spectator(players, name):
     stand_on(players[name], "spectator", alive=False)
 
@@ -196,7 +195,7 @@ def _players_in_round(connect, datatable):
         stand_on(connect(row["player"]), row["team"], alive=row["state"] == "alive")
 
 
-@given(parsers.re(rf"(?P<name>{NAMES})'s death (?P<outcome>started|skipped) a showdown"))
+@given(parsers.parse("{name:w}'s death {outcome} a showdown"))
 def _death_decided_showdown(plugin, players, dice, name, outcome):
     _more_living_players(players, 2, "blue")
     dice.roll = 1 if outcome == "started" else 100
@@ -213,17 +212,17 @@ def _more_living_players(players, count, team):
     connected_players(*players.values())
 
 
-@given(parsers.re(rf"(?P<name>{NAMES}) has (?P<health>\d+) health"))
+@given(parsers.parse("{name:w} has {health:d} health"))
 def _has_health(players, name, health):
     players[name].health = int(health)
 
 
-@given(parsers.re(rf"(?P<name>{NAMES}) is an admin"))
+@given(parsers.parse("{name:w} is an admin"))
 def _is_admin(players, name):
     players[name].privileges = "admin"
 
 
-@given(parsers.re(rf"(?P<name>{NAMES}) has the permission level (?P<level>\d+)"))
+@given(parsers.parse("{name:w} has the permission level {level:d}"))
 def _has_permission_level(db, players, name, level):
     db[f"minqlx:players:{players[name].steam_id}:permission"] = level
 
@@ -269,26 +268,26 @@ def _extra_player_dies(plugin, players):
     _kill(next(player for name, player in players.items() if name.startswith("Extra") and player.is_alive))
 
 
-@given(parsers.re(rf"(?P<name>{NAMES}) died"))
-@when_step(parsers.re(rf"(?P<name>{NAMES}) dies"))
+@given(parsers.parse("{name:w} died"))
+@when_step(parsers.parse("{name:w} dies"))
 def _dies(plugin, players, name):
     _kill(players[name])
 
 
-@given(parsers.re(rf"(?P<names>({NAMES})(, ({NAMES}))* and ({NAMES})) died"))
-def _all_died(plugin, players, names):
-    for name in names.replace(" and ", ", ").split(", "):
+@given(parsers.parse("{names} and {last:w} died"))
+def _all_died(plugin, players, names, last):
+    for name in [*names.split(", "), last]:
         _kill(players[name])
 
 
-@when_step(parsers.re(rf'(?P<name>{NAMES}) switches to the "(?P<team>{TEAMS})" team'))
+@when_step(parsers.parse('{name:w} switches to the "{team}" team'))
 def _switches_team(plugin, players, name, team):
     old_team = players[name].team
     players[name].team = team
     minqlx.EVENT_DISPATCHERS["team_switch"].dispatch(players[name], old_team, team)
 
 
-@when_step(parsers.re(rf'(?P<name>{NAMES}) joins the "(?P<team>{TEAMS})" team'))
+@when_step(parsers.parse('{name:w} joins the "{team}" team'))
 def _joins_team(plugin, players, name, team):
     players[name].team = team
     minqlx.EVENT_DISPATCHERS["team_switch"].dispatch(players[name], "spectator", team)
@@ -325,17 +324,17 @@ def _no_vote_is_counted():
     verify(Plugin, times=0).msg(matches(r".*voted for"))
 
 
-@then(parsers.re(rf"(?P<name>{NAMES}) is told \"(?P<text>.*)\""))
+@then(parsers.parse('{name:Player} is told "{text}"', extra_types=PLAYER_NAME))
 def _is_told(players, name, text):
     players[name].assert_was_told(text)
 
 
-@then(parsers.re(rf"(?P<name>{NAMES}) is not told anything"))
+@then(parsers.parse("{name:w} is not told anything"))
 def _is_not_told(players, name):
     verify(players[name], times=0).tell(any_)
 
 
-@then(parsers.re(rf"(?P<name>{NAMES}) is asked to vote on the fate of (?P<target>{NAMES})"))
+@then(parsers.parse("{name:w} is asked to vote on the fate of {target:w}"))
 def _is_asked_to_vote(players, name, target):
     players[name].assert_was_told(
         "Have a say in your team mate's fate:\n"
@@ -344,18 +343,18 @@ def _is_asked_to_vote(players, name, target):
     )
 
 
-@then(parsers.re(rf"(?P<name>{NAMES}) is stripped of all weapons"))
+@then(parsers.parse("{name:w} is stripped of all weapons"))
 def _is_stripped(players, name):
     verify(players[name], atleast=1).weapons(**dict.fromkeys(NO_WEAPONS, False), hands=False)
     verify(players[name], atleast=1).weapon(15)
 
 
-@then(parsers.re(rf"(?P<name>{NAMES}) is left untouched"))
+@then(parsers.parse("{name:w} is left untouched"))
 def _is_left_untouched(players, name):
     verify(players[name], times=0).weapon(any_)
 
 
-@then(parsers.re(rf'(?P<name>{NAMES}) wields the "(?P<shortname>\w+)" with haste'))
+@then(parsers.parse('{name:w} wields the "{shortname:w}" with haste'))
 def _wields(players, name, shortname):
     weapon = next(weapon for weapon in ALL_WEAPONS if weapon.shortname == shortname)
     verify(players[name]).weapons(**{**NO_WEAPONS, "hands": True, shortname: True})
@@ -364,28 +363,28 @@ def _wields(players, name, shortname):
     verify(players[name]).powerups(haste=30)
 
 
-@then(parsers.re(rf"(?P<name>{NAMES}) holds a kamikaze"))
+@then(parsers.parse("{name:w} holds a kamikaze"))
 def _holds_kamikaze(players, name):
     assert players[name].holdable == "kamikaze"
 
 
-@then(parsers.re(rf"(?P<name>{NAMES}) holds no kamikaze"))
+@then(parsers.parse("{name:w} holds no kamikaze"))
 def _holds_no_kamikaze(players, name):
     assert players[name].holdable is None
 
 
-@then(parsers.re(rf"(?P<name>{NAMES}) gets her weapons back"))
+@then(parsers.parse("{name:w} gets her weapons back"))
 def _gets_weapons_back(clock, players, name):
     flush_game_frames(clock)
     verify(minqlx).set_weapons(players[name].id, ORIGINAL_WEAPONS)
 
 
-@then(parsers.re(rf"(?P<name>{NAMES}) is slapped for (?P<damage>\d+) damage"))
+@then(parsers.parse("{name:w} is slapped for {damage:d} damage"))
 def _is_slapped(players, name, damage):
     verify(players[name]).slap(damage=int(damage))
 
 
-@then(parsers.re(rf'(?P<name>{NAMES}) sees "(?P<text>.*)" in the middle of the screen'))
+@then(parsers.parse('{name:w} sees "{text}" in the middle of the screen'))
 def _sees_in_the_middle(players, name, text):
     verify(players[name]).center_print(text)
 
@@ -416,7 +415,7 @@ def _sound_is_not_played(sound):
     verify(Plugin, times=0).play_sound(sound)
 
 
-@then(parsers.re(rf'the sound "(?P<sound>.*)" is played to (?P<name>{NAMES})'))
+@then(parsers.parse('the sound "{sound}" is played to {name:w}'))
 def _sound_is_played_to(players, sound, name):
     verify(Plugin).play_sound(sound, players[name])
 
@@ -438,12 +437,12 @@ def _countdown_announces(clock, text):
 
 
 @then(
-    parsers.re(
-        rf"the database records that (?P<name>{NAMES}) stood alone for (?P<seconds>\d+) seconds "
-        r"when the round ended at 12:00:(?P<second>\d+)"
+    parsers.parse(
+        "the database records that {name:w} stood alone for {seconds:d} seconds "
+        "when the round ended at 12:00:{second:d}"
     )
 )
 def _database_records_standing_time(db, players, name, seconds, second):
-    ended_at = NOON.replace(second=int(second)).timestamp()
+    ended_at = NOON.replace(second=second).timestamp()
     record = db.sorted_sets[f"minqlx:players:{players[name].steam_id}:last_standings"]
-    assert record == {str(ended_at): int(seconds)}
+    assert record == {str(ended_at): seconds}

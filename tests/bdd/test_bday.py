@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from minqlx_plugin_test import fake_runtime, game_end_data, setup_cvars
+from minqlx_plugin_test import PLAYER_NAME, fake_runtime, game_end_data, setup_cvars
 from mockito import any_, mock, verify, when, when2
 from pytest_bdd import given, parsers, scenarios, then
 from pytest_bdd import when as when_step
@@ -16,7 +16,6 @@ NOW = datetime(2025, 6, 15, 12, 0)
 NAME_KEY = "minqlx:players:{}:last_used_name"
 BIRTHDAY_SONG = "sound/karaoke4/happybirthday.ogg"
 STEAM_IDS = {"Alice": 123, "Bob": 456, "Carol": 789}
-NAMES = "Alice|Bob|Carol"
 
 
 class FrozenDatetime(datetime):
@@ -94,7 +93,7 @@ def _karaoke_loaded(monkeypatch):
     return karaoke
 
 
-@given(parsers.re(rf'(?P<name>{NAMES}) picked the map "(?P<mapname>.*)"'))
+@given(parsers.parse('{name:w} picked the map "{mapname}"'))
 def _picked_map(players, mock_channel, name, mapname):
     minqlx.COMMANDS.handle_input(players[name], f"!bmap {mapname}", mock_channel)
 
@@ -127,12 +126,12 @@ def _joins_team(plugin, players, name, team):
     minqlx.EVENT_DISPATCHERS["team_switch"].dispatch(players[name], "spectator", team)
 
 
-@then(parsers.re(rf'(?P<name>{NAMES}) is told "(?P<text>.*)"'))
+@then(parsers.parse('{name:Player} is told "{text}"', extra_types=PLAYER_NAME))
 def _is_told(players, name, text):
     players[name].assert_was_told(text)
 
 
-@then(parsers.re(rf"(?P<name>{NAMES}) is not told anything"))
+@then(parsers.parse("{name:w} is not told anything"))
 def _is_not_told(players, name):
     verify(players[name], times=0).tell(any_)
 

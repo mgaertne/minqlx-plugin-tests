@@ -1,3 +1,4 @@
+from .bdd import PLAYER_NAME, table_rows
 from .database import use_database
 from .event_data import (
     death_data,
@@ -40,13 +41,13 @@ from .plugin import (
     setup_plugin,
 )
 from .stand_in import stand_in
-from .tables import table_rows
 
 # minqlx_plugin_test provides functions for unit testing plugin behavior for :class:`minqlx.Plugin`s.
 #
 # This module provides several functions for setting up a currently game, preparing a plugin for tests with mocked
 # objects, and interactions with players being simulated to be connected to the server.
 __all__ = [
+    "PLAYER_NAME",
     "any_team",
     "assert_channel_was_replied",
     "assert_cvar_was_set_to",

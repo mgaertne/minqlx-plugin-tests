@@ -192,17 +192,11 @@ Feature: Rotating spectators into a running match
     Then the red team gained 2 points
 
   Scenario: A returning player gets the score back
-    Given Carol is on the "blue" team
-    And Carol has a score of 5
-    And Alice is on the "red" team
-    And round 1 ended in a draw
-    And Carol is on the "spectator" team
-    And Carol has a score of 0
-    And Carol waits in the spec rotation
+    Given Carol finished round 1 on the "blue" team with a score of 5
+    And Carol went to the spectators and waits in the spec rotation
     And Dave is on the "red" team
     When round 2 counts down
-    Then Carol is put on the "blue" team
-    And Carol has a score of 5
+    Then Carol is back on the "blue" team with a score of 5
 
   Scenario: A rotation entry of a player who left is skipped
     Given Dave is on the "red" team
