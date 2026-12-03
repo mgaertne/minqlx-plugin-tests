@@ -17,7 +17,7 @@ from minqlx_plugin_test import (
     stand_in,
     use_database,
 )
-from mockito import any_, matches, mock, patch, patch_attr, patch_dict, spy2, verify, when
+from mockito import any_, matches, mock, patch_attr, patch_dict, spy2, verify, when
 from requests import RequestException, Response
 
 import minqlx
@@ -299,7 +299,6 @@ class TestMercifulEloLimit:
     @pytest.mark.usefixtures("game_in_progress")
     def test_fetch_elos_of_player_with_no_balance_plugin(self):
         mocked_logger = mock(spec=logging.Logger, strict=False)
-        spy2(minqlx.get_logger)
         when(minqlx).get_logger(self.plugin).thenReturn(mocked_logger)
         self.setup_no_balance_plugin()
 
@@ -348,7 +347,7 @@ class TestMercifulEloLimit:
 
         self.plugin.callback_ratings([], minqlx.CHAT_CHANNEL)
 
-        verify(merciful_db, times=0).get(any_)
+        verify(merciful_db, times=0).get(...)
 
     @pytest.mark.parametrize("game_in_progress", ["game_type=unsupported"], indirect=True)
     def test_callback_ratings_with_unsupported_game_type(self, game_in_progress, merciful_db):
@@ -360,7 +359,7 @@ class TestMercifulEloLimit:
 
         self.plugin.callback_ratings([], minqlx.CHAT_CHANNEL)
 
-        verify(merciful_db, times=0).get(any_)
+        verify(merciful_db, times=0).get(...)
 
     @pytest.mark.usefixtures("game_in_progress")
     def test_callback_ratings_warns_low_elo_player(self, merciful_db):
@@ -416,8 +415,8 @@ class TestMercifulEloLimit:
         self.plugin.callback_ratings([player1, player2], minqlx.CHAT_CHANNEL)
 
         assert_plugin_sent_to_console(matches("Player.*is below.*, but has 8 application matches left.*"), times=0)
-        verify(player2, times=0).center_print(any_)
-        verify(player2, times=0).tell(any_)
+        verify(player2, times=0).center_print(...)
+        verify(player2, times=0).tell(...)
 
     @pytest.mark.usefixtures("game_in_progress")
     def test_callback_ratings_makes_exception_for_player_in_exception_list(self, merciful_db):
@@ -434,8 +433,8 @@ class TestMercifulEloLimit:
 
         verify(player2, times=12).center_print(matches(".*Skill warning.*8.*matches left.*"))
         verify(player2).tell(matches(".*Skill Warning.*qlstats.*below.*800.*8.*of 10 application matches.*"))
-        verify(player3, times=0).center_print(any_)
-        verify(player3, times=0).tell(any_)
+        verify(player3, times=0).center_print(...)
+        verify(player3, times=0).tell(...)
 
     @pytest.mark.usefixtures("game_in_progress")
     def test_callback_ratings_warns_low_elo_player_when_application_games_not_set(self, merciful_db):
@@ -462,10 +461,6 @@ class TestMercifulEloLimit:
 
         when(merciful_db).zrangebyscore(any_, any_, any_).thenReturn([456] * 11)
 
-        patch(minqlx.next_frame, lambda func: func)
-
-        when(merciful_db).delete(any_).thenReturn(None)
-
         self.plugin.callback_ratings([player1, player2], minqlx.CHAT_CHANNEL)
 
         verify(player2).kick(matches("You used up your.*application games.*"))
@@ -481,13 +476,9 @@ class TestMercifulEloLimit:
 
         when(merciful_db).zrangebyscore(any_, any_, any_).thenReturn([456] * 11)
 
-        patch(minqlx.next_frame, lambda func: func)
-
-        when(merciful_db).delete(any_).thenReturn(None)
-
         self.plugin.callback_ratings([player1, player2], minqlx.CHAT_CHANNEL)
 
-        verify(player2, times=0).kick(any_)
+        verify(player2, times=0).kick(...)
 
     @pytest.mark.usefixtures("game_in_progress")
     def test_handle_round_start_increases_application_games_for_untracked_player(self, merciful_db):
@@ -547,8 +538,8 @@ class TestMercifulEloLimit:
 
         self.plugin.handle_round_start(1)
 
-        verify(merciful_db, times=0).zremrangebyscore(any_, any_, any_)
-        verify(merciful_db, times=0).zadd(any_, any_, any_)
+        verify(merciful_db, times=0).zremrangebyscore(...)
+        verify(merciful_db, times=0).zadd(...)
 
     @pytest.mark.usefixtures("no_minqlx_game", "merciful_db")
     def test_handle_round_start_with_no_game_running(self):
@@ -585,7 +576,6 @@ class TestMercifulEloLimit:
         player2 = fake_player(456, "Fake Player2", team="blue")
         connected_players(player1, player2)
         mocked_logger = mock(spec=logging.Logger, strict=False)
-        spy2(minqlx.get_logger)
         when(minqlx).get_logger(self.plugin).thenReturn(mocked_logger)
         self.setup_no_balance_plugin()
 
@@ -602,10 +592,6 @@ class TestMercifulEloLimit:
         connected_players(player, player1, player2, player3)
         self.setup_balance_ratings({(player, 1400), (player1, 801), (player2, 799), (player3, 900)})
 
-        when(merciful_db).exists(f"minqlx:players:{player1.steam_id}:minelo:games").thenReturn(True)
-        when(merciful_db).zrangebyscore(f"minqlx:players:{player1.steam_id}:minelo:games", any_, any_).thenReturn(
-            [1] * 2
-        )
         when(merciful_db).exists(f"minqlx:players:{player2.steam_id}:minelo:games").thenReturn(True)
         when(merciful_db).zrangebyscore(f"minqlx:players:{player2.steam_id}:minelo:games", any_, any_).thenReturn(
             [1] * 3
@@ -625,10 +611,6 @@ class TestMercifulEloLimit:
         connected_players(player, player1, player2, player3)
         self.setup_balance_ratings({(player, 1400), (player1, 801), (player2, 799), (player3, 900)})
 
-        when(merciful_db).exists(f"minqlx:players:{player1.steam_id}:minelo:games").thenReturn(True)
-        when(merciful_db).zrangebyscore(f"minqlx:players:{player1.steam_id}:minelo:games", any_, any_).thenReturn(
-            [1] * 2
-        )
         when(merciful_db).exists(f"minqlx:players:{player2.steam_id}:minelo:games").thenReturn(True)
         when(merciful_db).zrangebyscore(f"minqlx:players:{player2.steam_id}:minelo:games", any_, any_).thenReturn(
             [1] * 3
@@ -698,7 +680,6 @@ class TestMercifulEloLimit:
     def test_cmd_merci_grants_another_application_match_by_name(self, merciful_db):
         player = fake_player(666, "Cmd using Player")
         tracked_player = fake_player(123, "TrackedPlayer")
-        when(merciful_db).exists(f"minqlx:players:{tracked_player.steam_id}:minelo:games").thenReturn(True)
         when(merciful_db).zrangebyscore(
             f"minqlx:players:{tracked_player.steam_id}:minelo:games", any_, any_
         ).thenReturn([123, 456, 789])
@@ -715,7 +696,6 @@ class TestMercifulEloLimit:
     def test_cmd_merci_grants_another_application_match_by_steam_id(self, merciful_db):
         player = fake_player(666, "Cmd using Player")
         tracked_player = fake_player(123, "TrackedPlayer")
-        when(merciful_db).exists(f"minqlx:players:{tracked_player.steam_id}:minelo:games").thenReturn(True)
         when(merciful_db).zrangebyscore(
             f"minqlx:players:{tracked_player.steam_id}:minelo:games", any_, any_
         ).thenReturn([123, 456, 789])
@@ -732,7 +712,6 @@ class TestMercifulEloLimit:
     def test_cmd_merci_grants_another_application_match_by_id_in_game(self, merciful_db):
         player = fake_player(666, "Cmd using Player")
         tracked_player = fake_player(123, "TrackedPlayer")
-        when(merciful_db).exists(f"minqlx:players:{tracked_player.steam_id}:minelo:games").thenReturn(True)
         when(merciful_db).zrangebyscore(
             f"minqlx:players:{tracked_player.steam_id}:minelo:games", any_, any_
         ).thenReturn([123, 456, 789])

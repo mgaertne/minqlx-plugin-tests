@@ -100,7 +100,7 @@ def _game_is_recorded(db, players, name):
 
 @then("no application game is recorded")
 def _no_game_is_recorded(db):
-    verify(db, times=0).zadd(any_, any_, any_)
+    verify(db, times=0).zadd(...)
 
 
 @then(parsers.parse("the last application game of {name:w} is removed"))

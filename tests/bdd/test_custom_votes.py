@@ -36,7 +36,7 @@ def _vote_is_started(command, display):
 
 
 def _no_vote_is_started():
-    verify(minqlx, times=0).callvote(any_, any_)
+    verify(minqlx, times=0).callvote(...)
 
 
 @then("the plugin refuses the vote")

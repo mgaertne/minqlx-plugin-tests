@@ -79,4 +79,4 @@ def _balance_is_asked(players):
 
 @then("the balance plugin is not asked")
 def _balance_is_not_asked():
-    verify(minqlx.Plugin._loaded_plugins["balance"], times=0).add_request(any_, any_, any_)
+    verify(minqlx.Plugin._loaded_plugins["balance"], times=0).add_request(...)

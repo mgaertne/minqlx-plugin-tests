@@ -1,6 +1,6 @@
 from hamcrest import assert_that, equal_to
 from minqlx_plugin_test import kill_data, setup_cvars
-from mockito import any_, forget_invocations, mock, verify
+from mockito import forget_invocations, mock, verify
 from pytest_bdd import given, parsers, scenarios, then
 from pytest_bdd import when as when_step
 
@@ -96,4 +96,4 @@ def _is_punished(players, name):
 def _is_not_punished(players, name):
     player = players[name]
     assert_that((player.health, player.armor), equal_to((100, 50)))
-    verify(player, times=0).weapon(any_)
+    verify(player, times=0).weapon(...)

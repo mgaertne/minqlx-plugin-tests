@@ -65,4 +65,4 @@ def _vote_is_failed():
 
 @then("the vote is left running")
 def _vote_is_left_running():
-    verify(minqlx, times=0).force_vote(any_)
+    verify(minqlx, times=0).force_vote(...)

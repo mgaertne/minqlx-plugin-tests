@@ -111,4 +111,4 @@ def _hears_sound(players, name):
 
 @then("no team hit sound is played")
 def _no_sound_is_played():
-    verify(Plugin, times=0).play_sound(HIT_SOUND, player=any_)
+    verify(Plugin, times=0).play_sound(...)

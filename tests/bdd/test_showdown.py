@@ -340,7 +340,7 @@ def _is_stripped(players, name):
 
 @then(parsers.parse("{name:w} is left untouched"))
 def _is_left_untouched(players, name):
-    verify(players[name], times=0).weapon(any_)
+    verify(players[name], times=0).weapon(...)
 
 
 @then(parsers.parse('{name:w} wields the "{shortname:w}" with haste'))

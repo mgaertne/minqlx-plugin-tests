@@ -21,7 +21,7 @@ from minqlx_plugin_test import (
     setup_cvar,
     setup_cvars,
 )
-from mockito import KWARGS, any_, arg_that, captor, matches, mock, patch_attr, verify, when
+from mockito import KWARGS, arg_that, captor, matches, mock, patch_attr, verify, when
 
 import minqlx
 import mydiscordbot as mydiscordbot_module
@@ -65,12 +65,12 @@ class TestMyDiscordBotTests:
     def test_handle_ql_chat_message_on_filtered_out_channel(self):
         self.plugin.handle_ql_chat(fake_player(1, "Chatter"), "relayed message", minqlx.ConsoleChannel())
 
-        verify(self.discord, times=0).relay_chat_message(any_, any_, any_)
+        verify(self.discord, times=0).relay_chat_message(...)
 
     def test_handle_ql_chat_message_on_filtered_out_messagel(self):
         self.plugin.handle_ql_chat(fake_player(1, "Chatter"), "!s", minqlx.RED_TEAM_CHAT_CHANNEL)
 
-        verify(self.discord, times=0).relay_chat_message(any_, any_, any_)
+        verify(self.discord, times=0).relay_chat_message(...)
 
     @pytest.mark.parametrize(
         "name,relayed",
@@ -148,7 +148,7 @@ class TestMyDiscordBotTests:
     def test_game_countdown_with_no_game(self):
         inspect.unwrap(self.plugin.handle_game_countdown_or_end)(self.plugin)
 
-        verify(self.discord, times=0).relay_message(any_)
+        verify(self.discord, times=0).relay_message(...)
 
     def test_cmd_discord_message_too_short(self):
         response = self.plugin.cmd_discord(fake_player(1, "Triggering Player"), ["!discord"], minqlx.CHAT_CHANNEL)
@@ -631,7 +631,7 @@ class TestSimpleAsyncDiscord:
 
         await self.discord.on_message(message)
 
-        verify(minqlx.CHAT_CHANNEL, times=0).reply(any_)
+        verify(minqlx.CHAT_CHANNEL, times=0).reply(...)
 
     @pytest.mark.asyncio
     async def test_on_message_too_short_message(self, mock_channel):
@@ -641,7 +641,7 @@ class TestSimpleAsyncDiscord:
 
         await self.discord.on_message(message)
 
-        verify(minqlx.CHAT_CHANNEL, times=0).reply(any_)
+        verify(minqlx.CHAT_CHANNEL, times=0).reply(...)
 
     @pytest.mark.asyncio
     async def test_on_message_from_bot(self, mock_channel):
@@ -651,7 +651,7 @@ class TestSimpleAsyncDiscord:
 
         await self.discord.on_message(message)
 
-        verify(minqlx.CHAT_CHANNEL, times=0).reply(any_)
+        verify(minqlx.CHAT_CHANNEL, times=0).reply(...)
 
     @pytest.mark.asyncio
     async def test_on_message_without_message(self, mock_channel):
@@ -659,7 +659,7 @@ class TestSimpleAsyncDiscord:
 
         await self.discord.on_message(None)
 
-        verify(minqlx.CHAT_CHANNEL, times=0).reply(any_)
+        verify(minqlx.CHAT_CHANNEL, times=0).reply(...)
 
     def test_stop_discord_client(self):
         when(self.discord_client).close(...).thenAnswer(resolving())
@@ -690,7 +690,7 @@ class TestSimpleAsyncDiscord:
 
         self.discord.relay_message("awesome relayed message")
 
-        verify(relay_channel, times=0).send(any_)
+        verify(relay_channel, times=0).send(...)
 
     def test_send_to_discord_channels_with_no_channel_ids(self):
         string_set: set[str] = set()
@@ -701,7 +701,7 @@ class TestSimpleAsyncDiscord:
     def test_send_to_discord_channels_for_non_existing_channel(self):
         self.discord.send_to_discord_channels({"6789"}, "awesome relayed message")
 
-        verify(self.discord_client, times=0).send_message(any_, any_)
+        verify(self.discord_client, times=0).send_message(...)
 
     def test_relay_chat_message_simple_message(self):
         relay_channel = self.relay_channel()
@@ -839,7 +839,7 @@ class TestSimpleAsyncDiscord:
 
         self.discord.relay_chat_message(player, minqlx_channel, "QL is great, @member #mention !")
 
-        verify(relay_channel, times=0).send(any_)
+        verify(relay_channel, times=0).send(...)
 
     def test_relay_team_chat_message_simple_message(self):
         relay_teamchat_channel = self.relay_teamchat_channel()
@@ -944,7 +944,7 @@ class TestSimpleAsyncDiscord:
 
         self.discord.relay_team_chat_message(player, minqlx_channel, "QL is great, @member #mention !")
 
-        verify(relay_teamchat_channel, times=0).send(any_)
+        verify(relay_teamchat_channel, times=0).send(...)
 
     def test_find_user_match_exact_match(self):
         exact_matching_user = mocked_discord_user(name="user")
@@ -1161,7 +1161,7 @@ class TestSimpleAsyncDiscord:
 
         self.discord.triggered_message(player, "QL is great, @member #mention !")
 
-        verify(triggered_channel, times=0).send(any_)
+        verify(triggered_channel, times=0).send(...)
 
     def test_triggered_message_no_replacement_configured(self):
         setup_cvar("qlx_discordReplaceMentionsForTriggeredMessages", "0")

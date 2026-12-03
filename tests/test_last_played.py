@@ -50,7 +50,7 @@ class TestLastPlayed:
         match_report = stats_data("MATCH_REPORT", {"ABORTED": True, "MAP": "thunderstruck"})
         self.plugin.handle_stats(match_report)
 
-        verify(lastplayed_db, times=0).set("minqlx:maps:thunderstruck:last_played", any_)
+        verify(lastplayed_db, times=0).set(...)
 
     def test_handle_stats_match_report_is_logged(self, lastplayed_db):
         match_report = stats_data("MATCH_REPORT", {"ABORTED": False, "MAP": "thunderstruck"})
@@ -69,7 +69,7 @@ class TestLastPlayed:
 
         self.plugin.handle_stats(match_report)
 
-        verify(lastplayed_db, times=0).hset("minqlx:players:1234:last_played", any_, any_)
+        verify(lastplayed_db, times=0).hset(...)
 
     def test_handle_stats_player_stats_is_logged(self, lastplayed_db, game_in_progress):
         game_in_progress.map = "thunderstruck"

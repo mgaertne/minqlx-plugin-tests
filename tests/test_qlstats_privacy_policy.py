@@ -343,7 +343,7 @@ class TestQlstatsPrivacyPolicy:
 
         self.plugin.callback_connect({not_kicked_player.steam_id: "private"}, stand_in(AbstractChannel))
 
-        verify(self.plugin, times=0).delayed_kick(not_kicked_player.steam_id, any_)
+        verify(self.plugin, times=0).delayed_kick(...)
 
     @pytest.mark.usefixtures("game_in_progress")
     def test_callback_connect_players_privacy_info_not_yet_available(self):
@@ -355,7 +355,7 @@ class TestQlstatsPrivacyPolicy:
 
         self.plugin.callback_connect({not_kicked_player.steam_id: "private"}, stand_in(AbstractChannel))
 
-        verify(self.plugin, times=0).delayed_kick(not_kicked_player.steam_id, any_)
+        verify(self.plugin, times=0).delayed_kick(...)
 
     @pytest.mark.usefixtures("game_in_progress")
     def test_callback_connect_player_gets_kicked_for_wrong_privacy_settings(self):
@@ -379,7 +379,7 @@ class TestQlstatsPrivacyPolicy:
 
         self.plugin.callback_connect({not_kicked_player.steam_id: "private"}, stand_in(AbstractChannel))
 
-        verify(self.plugin, times=0).delayed_kick(not_kicked_player.steam_id, any_)
+        verify(self.plugin, times=0).delayed_kick(...)
 
     @pytest.mark.usefixtures("game_in_progress")
     def test_callback_delayed_kick_kicks_player(self):

@@ -8,7 +8,7 @@ from hamcrest import assert_that, empty, equal_to
 from minqlx_plugin_test import resolving, setup_cvars
 
 # noinspection PyProtectedMember
-from mockito import any_, mock, spy2, verify, when
+from mockito import any_, mock, verify, when
 
 from discord_extensions import slap
 from minqlx import Plugin
@@ -70,7 +70,6 @@ class TestSlap:
         other_user.mention = "@SlappedDiscordMember"
         other_user.display_name = "SlappedDiscordMember"
 
-        spy2(random.choice)
         when(random).choice(any_).thenReturn(
             f"_{interaction.user.mention} slaps {other_user.mention} with a large trout._"
         )
@@ -97,7 +96,6 @@ class TestSlap:
         interaction.client = mock(spec=Member)
         interaction.client.user = bot.client.user
 
-        spy2(random.choice)
         when(random).choice(any_).thenReturn(
             f"_{interaction.user.mention} slaps {other_user.mention} with a large trout._"
         )
@@ -124,7 +122,6 @@ class TestSlap:
         interaction.client = mock(spec=Member)
         interaction.client.user = bot.client.user
 
-        spy2(random.choice)
         when(random).choice(any_).thenReturn(
             f"_{interaction.user.mention} slaps {other_user.mention} with a large trout._"
         )

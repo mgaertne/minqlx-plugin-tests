@@ -121,7 +121,7 @@ def _announcer_plays_once(sound):
 
 @then("nothing is announced")
 def _nothing_is_announced():
-    verify(Plugin, times=0).play_sound(any_(str))
+    verify(Plugin, times=0).play_sound(...)
 
 
 @then(parsers.parse("the warning comes after {seconds:d} seconds"))

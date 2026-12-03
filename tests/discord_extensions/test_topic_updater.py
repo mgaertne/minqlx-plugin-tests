@@ -8,7 +8,7 @@ from hamcrest import assert_that, equal_to, is_, matches_regexp
 from minqlx_plugin_test import connected_players, fake_player, resolving, setup_cvars
 
 # noinspection PyProtectedMember
-from mockito import any_, mock, patch_attr, spy2, verify, when, when2
+from mockito import any_, mock, patch_attr, verify, when
 
 from discord_extensions import topic_updater
 from discord_extensions.topic_updater import TopicUpdater
@@ -109,8 +109,7 @@ class TestTopicUpdater:
     async def test_timer_is_started_on_cog_load(self, bot, game_in_warmup):
         timer_mock = mock(spec=threading.Timer)
         timer_mock.start = mock()
-        spy2(threading.Timer)
-        when2(threading.Timer, any_, any_).thenReturn(timer_mock)
+        when(threading).Timer(any_, any_).thenReturn(timer_mock)
 
         game_in_warmup.maxclients = 16
         game_in_warmup.map_title = ""
@@ -128,8 +127,7 @@ class TestTopicUpdater:
     async def test_timer_is_started_on_cog_load_no_game_running(self, bot):
         timer_mock = mock(spec=threading.Timer)
         timer_mock.start = mock()
-        spy2(threading.Timer)
-        when2(threading.Timer, any_, any_).thenReturn(timer_mock)
+        when(threading).Timer(any_, any_).thenReturn(timer_mock)
 
         extension = TopicUpdater(bot)
 

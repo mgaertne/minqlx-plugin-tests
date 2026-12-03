@@ -7,7 +7,7 @@ from minqlx_plugin_test import (
     register_decorated_handlers,
     setup_cvar,
 )
-from mockito import any_, verify, when2
+from mockito import verify, when2
 
 import minqlx
 import shinqlx
@@ -210,7 +210,7 @@ def test_game_replies_only_when_called_like_a_command():
     channel = mocked_channel()
 
     guarded.on_event(fake_player(1, "A"), "text", channel)
-    verify(channel, times=0).reply(any_)
+    verify(channel, times=0).reply(...)
     guarded.on_event(fake_player(1, "A"), ["!x"], channel)
 
     verify(channel).reply("not now")

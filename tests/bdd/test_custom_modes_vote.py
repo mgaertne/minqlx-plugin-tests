@@ -51,7 +51,7 @@ def _console_is_set(command):
 
 @then("the server console is not changed")
 def _console_is_not_changed():
-    verify(minqlx, times=0).console_command(any_)
+    verify(minqlx, times=0).console_command(...)
 
 
 @then(parsers.parse('the vote "{vote}" is started'))
@@ -61,11 +61,11 @@ def _vote_is_started(vote):
 
 @then("the plugin refuses the vote")
 def _plugin_refuses_vote(vote_called_result):
-    verify(Plugin, times=0).callvote(any_, any_)
+    verify(Plugin, times=0).callvote(...)
     assert_that(vote_called_result, is_(False))
 
 
 @then("the vote is left to the server")
 def _vote_is_left_to_server(vote_called_result):
-    verify(Plugin, times=0).callvote(any_, any_)
+    verify(Plugin, times=0).callvote(...)
     assert_that(vote_called_result, negated(is_(False)))

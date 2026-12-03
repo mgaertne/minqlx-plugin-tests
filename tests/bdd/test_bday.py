@@ -150,7 +150,7 @@ def _server_changes_map(command):
 @then("the server does not change the map")
 def _server_does_not_change_map():
     fake_runtime.run_delayed_tasks()
-    verify(Plugin, times=0).change_map(any_)
+    verify(Plugin, times=0).change_map(...)
 
 
 def _picks_this_year(db, name):
@@ -175,7 +175,7 @@ def _song_is_played():
 
 @then("no birthday song is played")
 def _no_song_is_played():
-    verify(Plugin, times=0).play_sound(any_)
+    verify(Plugin, times=0).play_sound(...)
 
 
 @then(parsers.parse('the karaoke plugin sings "{song}"'))

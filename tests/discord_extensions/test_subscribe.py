@@ -95,7 +95,7 @@ class TestSubscribe:
         unsubscribe_commands = [command.name for command in extension.unsubscribe_group.commands]
         # noinspection PyTypeChecker
         assert_that(unsubscribe_commands, has_item("member"))
-        verify(presences_aware_bot, times=0).remove_listener(extension.on_presence_update)
+        verify(presences_aware_bot, times=0).remove_listener(...)
 
     def test_long_map_names_gathered_from_db(self, no_presences_bot, mocked_db):
         setup_db_long_map_names(
@@ -419,7 +419,6 @@ class TestSubscribe:
         member = mock(spec=Member)
         member.id = 21
         member.mention = "<@SubscribedMember>"
-        when(presences_aware_bot).get_user(21).thenReturn(member)
 
         interaction.user = user
 
@@ -440,7 +439,6 @@ class TestSubscribe:
         member = mock(spec=Member)
         member.id = 21
         member.mention = "<@SubscribedMember>"
-        when(presences_aware_bot).get_user(21).thenReturn(member)
 
         interaction.user = user
 
@@ -744,7 +742,6 @@ class TestSubscribe:
         member = mock(spec=Member)
         member.id = 21
         member.mention = "<@UnsubscribedMember>"
-        when(presences_aware_bot).get_user(21).thenReturn(member)
 
         interaction.user = user
 
@@ -765,7 +762,6 @@ class TestSubscribe:
         member = mock(spec=Member)
         member.id = 21
         member.mention = "<@UnsubscribedMember>"
-        when(presences_aware_bot).get_user(21).thenReturn(member)
 
         interaction.user = user
 
@@ -789,7 +785,6 @@ class TestSubscribe:
         member = mock(spec=Member)
         member.id = 21
         member.mention = "<@UnsubscribedMember>"
-        when(presences_aware_bot).get_user(21).thenReturn(member)
 
         other_member = mock(spec=Member)
         other_member.id = 11
@@ -834,6 +829,7 @@ class TestSubscribe:
         await extension.notify_map_change("overkill")
 
         verify(user, times=1).send(content="`overkill`, one of your favourite maps has been loaded!")
+        verify(other_member, times=0).send(...)
 
     @pytest.mark.asyncio
     async def test_notify_player_connected(self, no_presences_bot, mocked_db, user):

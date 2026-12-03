@@ -15,7 +15,7 @@ from minqlx_plugin_test import (
 )
 
 # noinspection PyProtectedMember
-from mockito import any_, mock, spy2, verify, when, when2
+from mockito import any_, mock, spy2, verify, when
 
 import autoready
 import minqlx
@@ -499,8 +499,7 @@ class TestAutoReady:
         verify(alive_timer, times=0).stop()
 
     def test_make_sure_game_really_starts_map_changed_in_between(self, alive_timer, game_in_warmup):
-        spy2(time.sleep)
-        when2(time.sleep, ...).thenReturn(None)
+        when(time).sleep(...).thenReturn(None)
         game_in_warmup.map = "thunderstruck"
 
         plugin = autoready.autoready()
@@ -511,8 +510,7 @@ class TestAutoReady:
         verify(alive_timer, times=0).stop()
 
     def test_make_sure_game_really_starts_game_still_in_warmup(self, alive_timer, game_in_warmup):
-        spy2(time.sleep)
-        when2(time.sleep, ...).thenReturn(None)
+        when(time).sleep(...).thenReturn(None)
         game_in_warmup.map = "campgrounds"
         connected_players()
 
@@ -527,8 +525,7 @@ class TestAutoReady:
 
     # noinspection PyUnresolvedReferences,PyPropertyAccess
     def test_make_sure_game_really_starts_specs_non_responding_players(self, alive_timer, game_in_warmup):
-        spy2(time.sleep)
-        when2(time.sleep, ...).thenReturn(None)
+        when(time).sleep(...).thenReturn(None)
         game_in_warmup.map = "campgrounds"
         pending_player1 = fake_player(1, "pending red player", team="red")
         pending_player1.stats = mock(spec=PlayerStats)
@@ -573,8 +570,7 @@ class TestAutoReady:
         assert_plugin_center_printed("Match will ^2auto-start^7 in\n^10^7:^125")
 
     def test_blink(self):
-        spy2(time.sleep)
-        when2(time.sleep, any_(float)).thenReturn(None)
+        when(time).sleep(any_(float)).thenReturn(None)
 
         autoready.blink(8)
 
@@ -583,8 +579,7 @@ class TestAutoReady:
         assert_plugin_center_printed("Match will ^2auto-start^7 in\n^10^7:^108")
 
     def test_warning_blink(self):
-        spy2(time.sleep)
-        when2(time.sleep, any_(float)).thenReturn(None)
+        when(time).sleep(any_(float)).thenReturn(None)
 
         autoready.warning_blink(30, "thirty_second_warning")
 
@@ -594,8 +589,7 @@ class TestAutoReady:
         assert_plugin_center_printed("Match will ^2auto-start^7 in\n^10^7:^130")
 
     def test_double_blink(self):
-        spy2(time.sleep)
-        when2(time.sleep, any_(float)).thenReturn(None)
+        when(time).sleep(any_(float)).thenReturn(None)
 
         autoready.double_blink(8)
 
@@ -605,10 +599,8 @@ class TestAutoReady:
         assert_plugin_center_printed("Match will ^2auto-start^7 in\n^10^7:^108", times=2)
 
     def test_shuffle_double_blink_when_diff_larger_than_one_player(self):
-        spy2(time.sleep)
-        when2(time.sleep, any_(float)).thenReturn(None)
-        spy2(Plugin.shuffle)
-        when2(Plugin.shuffle).thenReturn(None)
+        when(time).sleep(any_(float)).thenReturn(None)
+        when(Plugin).shuffle().thenReturn(None)
 
         connected_players(
             fake_player(1, "Red Player1", team="red"),
@@ -632,10 +624,8 @@ class TestAutoReady:
         assert_plugin_center_printed("Match will ^2auto-start^7 in\n^10^7:^110", times=2)
 
     def test_shuffle_double_blink_when_diff_one_player(self):
-        spy2(time.sleep)
-        when2(time.sleep, any_(float)).thenReturn(None)
-        spy2(Plugin.shuffle)
-        when2(Plugin.shuffle).thenReturn(None)
+        when(time).sleep(any_(float)).thenReturn(None)
+        when(Plugin).shuffle().thenReturn(None)
 
         connected_players(
             fake_player(1, "Red Player1", team="red"),
@@ -658,8 +648,7 @@ class TestAutoReady:
         assert_plugin_center_printed("Match will ^2auto-start^7 in\n^10^7:^110", times=2)
 
     def test_wear_off_double_blink(self):
-        spy2(time.sleep)
-        when2(time.sleep, any_(float)).thenReturn(None)
+        when(time).sleep(any_(float)).thenReturn(None)
 
         autoready.wear_off_double_blink(8)
 
@@ -670,8 +659,7 @@ class TestAutoReady:
         assert_plugin_center_printed("Match will ^2auto-start^7 in\n^10^7:^108", times=2)
 
     def test_allready(self):
-        spy2(Plugin.allready)
-        when2(Plugin.allready).thenReturn(None)
+        when(Plugin).allready().thenReturn(None)
 
         autoready.allready(0)
 
@@ -681,8 +669,7 @@ class TestAutoReady:
 
 class TestCountdownThread:
     def setup_method(self):
-        spy2(time.sleep)
-        when2(time.sleep, any_(float)).thenReturn(None)
+        when(time).sleep(any_(float)).thenReturn(None)
 
         self.mocked_function42 = mock()
         self.mocked_function21 = mock()
@@ -711,16 +698,14 @@ class TestCountdownThread:
         assert_that(self.countdown_thread.seconds_left, equal_to(self.countdown_thread.duration))
 
     def test_stop_when_target_time_is_unset(self):
-        spy2(self.countdown_thread.is_alive)
-        when2(self.countdown_thread.is_alive).thenReturn(True)
+        when(self.countdown_thread).is_alive().thenReturn(True)
 
         self.countdown_thread.stop()
 
         assert_that(self.countdown_thread.seconds_left, equal_to(self.countdown_thread.duration))
 
     def test_stop_when_thread_is_running(self):
-        spy2(self.countdown_thread.is_alive)
-        when2(self.countdown_thread.is_alive).thenReturn(True)
+        when(self.countdown_thread).is_alive().thenReturn(True)
 
         test_target_time = self.fake_thread_runtime + timedelta(seconds=11, milliseconds=999, microseconds=999)
         self.countdown_thread._target_time = test_target_time

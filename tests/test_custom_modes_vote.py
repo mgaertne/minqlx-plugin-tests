@@ -33,7 +33,7 @@ class TestCustomModesVote:
 
         self.plugin.handle_map_change("campgrounds", "ca")
 
-        verify(minqlx, times=0).console_command(any_)
+        verify(minqlx, times=0).console_command(...)
 
     def test_handle_map_change_no_default_mode_configured(self):
         self.plugin.mode = "vql"
@@ -41,7 +41,7 @@ class TestCustomModesVote:
 
         self.plugin.handle_map_change("campgrounds", "ca")
 
-        verify(minqlx, times=0).console_command(any_)
+        verify(minqlx, times=0).console_command(...)
 
     def test_handle_vote_called_for_pql(self):
         voting_player = fake_player(123, "Voting Player", _id=3)
@@ -59,8 +59,8 @@ class TestCustomModesVote:
         return_code = self.plugin.handle_vote_called(voting_player, "mode", "unavailable")
 
         assert_that(return_code, equal_to(minqlx.RET_NONE))
-        verify(Plugin, times=0).callvote(any_, any_)
-        verify(minqlx, times=0).client_command(any_, any_)
+        verify(Plugin, times=0).callvote(...)
+        verify(minqlx, times=0).client_command(...)
         assert_plugin_sent_to_console(any_, times=0)
 
     def test_handle_vote_called_for_already_running_mode(self):
@@ -69,8 +69,8 @@ class TestCustomModesVote:
         return_code = self.plugin.handle_vote_called(voting_player, "mode", "vql")
 
         assert_that(return_code, equal_to(minqlx.RET_STOP_ALL))
-        verify(Plugin, times=0).callvote(any_, any_)
-        verify(minqlx, times=0).client_command(any_, any_)
+        verify(Plugin, times=0).callvote(...)
+        verify(minqlx, times=0).client_command(...)
         assert_plugin_sent_to_console(any_, times=0)
 
     def test_handle_vote_called_for_not_for_mode_change(self):
@@ -79,8 +79,8 @@ class TestCustomModesVote:
         return_code = self.plugin.handle_vote_called(voting_player, "map", "campgrounds ca")
 
         assert_that(return_code, equal_to(minqlx.RET_NONE))
-        verify(Plugin, times=0).callvote(any_, any_)
-        verify(minqlx, times=0).client_command(any_, any_)
+        verify(Plugin, times=0).callvote(...)
+        verify(minqlx, times=0).client_command(...)
         assert_plugin_sent_to_console(any_, times=0)
 
     def test_handle_vote_ended_vote_passed(self):
@@ -96,12 +96,12 @@ class TestCustomModesVote:
     def test_handle_vote_ended_unavailable_mode_for_this_plugin(self):
         self.plugin.handle_vote_ended((0, 0), "mode", "unavailable", True)
 
-        verify(minqlx, times=0).console_command(any_)
+        verify(minqlx, times=0).console_command(...)
 
     def test_handle_vote_ended_not_vor_mode_vote(self):
         self.plugin.handle_vote_ended((0, 0), "map", "campgrounds ca", True)
 
-        verify(minqlx, times=0).console_command(any_)
+        verify(minqlx, times=0).console_command(...)
 
     def test_cmd_switch_mode_no_mode_given(self):
         return_code = self.plugin.cmd_switch_mode(fake_player(123, "Admin"), ["!mode"], stand_in(AbstractChannel))

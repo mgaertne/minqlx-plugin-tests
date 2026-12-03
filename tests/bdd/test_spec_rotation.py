@@ -7,7 +7,7 @@ from minqlx_plugin_test import (
     table_rows,
     use_database,
 )
-from mockito import any_, mock, patch_dict, verify
+from mockito import mock, patch_dict, verify
 from pytest_bdd import given, parsers, scenarios, then
 from pytest_bdd import when as when_step
 
@@ -135,7 +135,7 @@ def _round_ends_in_draw(plugin, number):
 
 @then(parsers.parse("{name:w} is not put on any team"))
 def _is_not_put_on_team(players, name):
-    verify(players[name], times=0).put(any_)
+    verify(players[name], times=0).put(...)
 
 
 @then("the spec rotation is empty")

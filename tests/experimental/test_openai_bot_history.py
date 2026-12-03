@@ -83,7 +83,7 @@ def test_empty_history_preserves_request_without_tokenizing_or_trimming(plugin, 
     assert_that(context(plugin), equal_to([SYSTEM, USER]))
     assert_that(db.reads, equal_to([(0, 31, 0)]))
     assert_that(db.removals, empty())
-    verify(tokenizer, times=0).encoding_for_model(any_)
+    verify(tokenizer, times=0).encoding_for_model(...)
 
 
 def test_roles_order_and_formatted_trigger_are_preserved(plugin):

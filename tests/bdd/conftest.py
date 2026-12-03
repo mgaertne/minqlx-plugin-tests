@@ -241,12 +241,12 @@ def _sees(players, name, text):
 
 @then(parsers.parse("{name:w} sees no message"))
 def _sees_no_message(players, name):
-    verify(players[name], times=0).center_print(any_)
+    verify(players[name], times=0).center_print(...)
 
 
 @then(parsers.parse("{name:w} is not told anything"))
 def _is_not_told(players, name):
-    verify(players[name], times=0).tell(any_)
+    verify(players[name], times=0).tell(...)
 
 
 @then(parsers.parse('{name:w} is put on the "{team}" team'))
@@ -314,4 +314,4 @@ def _channel_is_told_usage(mock_channel):
 
 @then("the channel is not told anything")
 def _channel_is_not_told(mock_channel):
-    verify(mock_channel, times=0).reply(any_)
+    verify(mock_channel, times=0).reply(...)
