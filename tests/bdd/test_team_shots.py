@@ -1,7 +1,7 @@
 import time
 
 import pytest
-from minqlx_plugin_test import setup_cvars
+from minqlx_plugin_test import setup_cvars, table_rows
 from mockito import any_, verify, when2
 from pytest_bdd import given, parsers, scenarios, then
 from pytest_bdd import when as when_step
@@ -53,10 +53,12 @@ def _plugin_loaded(clock, health, means):
     return team_shots()
 
 
-@given(parsers.parse('{name:w} is on the "{team}" team with {health:d} health'))
-def _is_on_team(players, name, team, health):
-    players[name].team = team
-    players[name].health = health
+@given("the lineup is:")
+def _lineup(players, datatable):
+    for row in table_rows(datatable):
+        player = players[row["player"]]
+        player.team = row["team"]
+        player.health = int(row["health"])
 
 
 @given(parsers.parse("{name:w} has {health:d} health"))
@@ -88,7 +90,7 @@ def _damages_with_flags(plugin, players, attacker, target, damage, flags, means)
     minqlx.EVENT_DISPATCHERS["damage"].dispatch(players[target], players[attacker], damage, flags, means)
 
 
-@when_step(parsers.parse("{milliseconds:d} milliseconds pass"))
+@given(parsers.parse("{milliseconds:d} milliseconds passed"))
 def _time_passes(clock, milliseconds):
     clock.advance(milliseconds)
 

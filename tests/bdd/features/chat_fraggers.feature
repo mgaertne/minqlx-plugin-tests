@@ -6,9 +6,11 @@ Feature: Protecting players who are chatting
   Background:
     Given the chat_fraggers plugin is loaded with a threshold of 100 damage
     And a game on "campgrounds" is in progress
-    And player "Alice" is connected
-    And player "Bob" is connected
-    And player "Carol" is connected
+    And these players are connected:
+      | player |
+      | Alice  |
+      | Bob    |
+      | Carol  |
     And Alice is on the "red" team
     And Bob is on the "blue" team and is chatting
     And Carol is on the "red" team

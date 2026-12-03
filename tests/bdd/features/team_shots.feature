@@ -5,12 +5,16 @@ Feature: Punishing team damage
   Background:
     Given the team_shots plugin is loaded with the punishment of 25 health for means of death 7
     And a game on "campgrounds" is in progress
-    And player "Alice" is connected
-    And player "Bob" is connected
-    And player "Carol" is connected
-    And Alice is on the "red" team with 100 health
-    And Bob is on the "red" team with 100 health
-    And Carol is on the "blue" team with 100 health
+    And these players are connected:
+      | player |
+      | Alice  |
+      | Bob    |
+      | Carol  |
+    And the lineup is:
+      | player | team | health |
+      | Alice  | red  | 100    |
+      | Bob    | red  | 100    |
+      | Carol  | blue | 100    |
 
   Scenario: Hurting a teammate costs health and plays a sound
     When Alice damages Bob with 50 points by means of death 7
@@ -19,21 +23,21 @@ Feature: Punishing team damage
 
   Scenario: A second hit shortly after warns the attacker
     Given Alice damaged Bob with 50 points by means of death 7
-    When 1500 milliseconds pass
-    And Alice damages Bob with 50 points by means of death 7
+    And 1500 milliseconds passed
+    When Alice damages Bob with 50 points by means of death 7
     Then Alice sees the warning "^1watch your fire!"
 
   Scenario: A second hit after a while does not warn
     Given Alice damaged Bob with 50 points by means of death 7
-    When 2500 milliseconds pass
-    And Alice damages Bob with 50 points by means of death 7
+    And 2500 milliseconds passed
+    When Alice damages Bob with 50 points by means of death 7
     Then Alice sees no warning
 
   Scenario: The countdown of a new game forgets earlier hits
     Given Alice damaged Bob with 50 points by means of death 7
     And a new game is counting down
-    When 500 milliseconds pass
-    And Alice damages Bob with 50 points by means of death 7
+    And 500 milliseconds passed
+    When Alice damages Bob with 50 points by means of death 7
     Then Alice sees no warning
 
   Scenario: Hurting an opponent is fine

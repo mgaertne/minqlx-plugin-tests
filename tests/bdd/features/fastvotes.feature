@@ -22,11 +22,12 @@ Feature: Deciding votes before the time is up
 
   Scenario: Votes arriving before the server ends a decided vote do not decide it again
     Given the fastvotes plugin is loaded with the "threshold" strategy
-    And player "Alice" is connected
-    And player "Bob" is connected
+    And these players are connected:
+      | player |
+      | Alice  |
+      | Bob    |
     And a "map" vote is running with 5 yes and 0 no votes
-    When Alice votes yes
-    And Bob votes yes
+    When Alice and Bob vote yes
     Then the vote is passed immediately once
 
   Scenario: Votes are ignored once the vote is no longer active
@@ -39,10 +40,12 @@ Feature: Deciding votes before the time is up
 
   Scenario Outline: Votes are decided by the participation with the participation strategy
     Given the fastvotes plugin is loaded with the "participation" strategy
-    And player "Alice" is connected
-    And player "Bob" is connected
-    And player "Carol" is connected
-    And player "Dave" is connected
+    And these players are connected:
+      | player |
+      | Alice  |
+      | Bob    |
+      | Carol  |
+      | Dave   |
     And a "<vote>" vote is running with <yes> yes and <no> no votes
     When Alice votes <answer>
     Then the vote is <outcome>

@@ -42,6 +42,12 @@ def _votes(players, name, answer):
     minqlx.EVENT_DISPATCHERS["vote"].dispatch(players[name], answer == "yes")
 
 
+@when_step(parsers.parse("{first:w} and {second:w} vote {answer}"))
+def _both_vote(players, first, second, answer):
+    _votes(players, first, answer)
+    _votes(players, second, answer)
+
+
 @then("the vote is passed immediately")
 def _vote_is_passed():
     verify(minqlx).force_vote(True)

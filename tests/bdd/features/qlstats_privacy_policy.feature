@@ -7,8 +7,10 @@ Feature: Restricting the server to certain QLStats.net privacy settings
     Given the qlstats_privacy_policy plugin is loaded with the whitelist "public, anonymous" and 2 join attempts
     And nobody but the owner has admin rights
     And a game on "campgrounds" is in progress
-    And player "Alice" is connected
-    And player "Bob" is connected
+    And these players are connected:
+      | player |
+      | Alice  |
+      | Bob    |
     And Bob is the server owner
 
   Scenario: A player with an allowed privacy setting may join

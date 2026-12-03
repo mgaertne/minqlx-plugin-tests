@@ -6,10 +6,12 @@ Feature: Starting the match automatically after the warmup
   Background:
     Given the autoready plugin is loaded with a minimum of 4 players, a delay of 180 seconds and 30 seconds at least
     And a game on "campgrounds" is in warmup
-    And player "Alice" is connected
-    And player "Bob" is connected
-    And player "Carol" is connected
-    And player "Dave" is connected
+    And these players are connected:
+      | player |
+      | Alice  |
+      | Bob    |
+      | Carol  |
+      | Dave   |
 
   Scenario: Enough players in teams start the countdown
     When Alice joins the "red" team

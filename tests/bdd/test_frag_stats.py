@@ -56,7 +56,7 @@ def _bob_switched_teams(plugin, players):
     _death(players["Bob"], None, "SWITCHTEAM")
 
 
-@when_step("a new game is counting down")
+@given("a new game is counting down")
 def _new_game_counts_down(plugin):
     minqlx.EVENT_DISPATCHERS["game_countdown"].dispatch()
 

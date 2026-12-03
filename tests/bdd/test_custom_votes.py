@@ -23,11 +23,6 @@ def _spectators_not_allowed():
     setup_cvar("g_allowSpecVote", "0")
 
 
-@given(parsers.parse('{name:w} is on the "{team}" team'))
-def _is_on_team(players, name, team):
-    players[name].team = team
-
-
 @given(parsers.parse('a vote "{vote}" is running'))
 def _vote_is_running(vote):
     when2(minqlx.get_configstring, 9).thenReturn(vote)

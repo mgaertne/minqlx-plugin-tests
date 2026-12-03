@@ -92,18 +92,18 @@ def _game_of_type(game_type, mapname):
     setup_game_in_progress(game_type=game_type, mapname=mapname)
 
 
-@when_step("a round starts")
+@given("a round has started")
 def _round_starts(plugin, clock):
     minqlx.EVENT_DISPATCHERS["round_start"].dispatch(1)
     assert clock.entered.acquire(timeout=2)
 
 
-@when_step("the round ends")
+@given("the round ended")
 def _round_ends(plugin):
     minqlx.EVENT_DISPATCHERS["round_end"].dispatch(round_end_data(TEAM_WON="RED", ROUND=1))
 
 
-@when_step("the match starts")
+@given("the match started")
 def _match_starts(plugin):
     minqlx.EVENT_DISPATCHERS["game_start"].dispatch(game_start_data())
 

@@ -1,8 +1,7 @@
 import inspect
-from typing import Dict
 
 import pytest
-from minqlx_plugin_test import editable_game, setup_cvars
+from minqlx_plugin_test import editable_game, setup_cvars, table_rows
 from mockito import any_, mock, verify
 from pytest_bdd import given, parsers, scenarios, then
 from pytest_bdd import when as when_step
@@ -15,7 +14,7 @@ scenarios("features/auto_rebalance.feature")
 
 @pytest.fixture(name="ratings")
 def _ratings():
-    ratings: Dict[int, Dict[str, Dict[str, int]]] = {}
+    ratings: dict[int, dict[str, dict[str, int]]] = {}
     balance = mock(strict=False)
     balance.ratings = ratings
     minqlx.Plugin._loaded_plugins["balance"] = balance
@@ -40,16 +39,12 @@ def _balance_is_not_loaded(ratings):
     minqlx.Plugin._loaded_plugins.pop("balance")
 
 
-@given(parsers.parse('{name:w} is on the "{team}" team with a rating of {elo:d}'))
-def _is_on_team(players, ratings, name, team, elo):
-    players[name].team = team
-    ratings[players[name].steam_id] = {"ca": {"elo": elo}}
-
-
-@given(parsers.parse("{name:w} is a spectator with a rating of {elo:d}"))
-def _is_spectator(players, ratings, name, elo):
-    players[name].team = "spectator"
-    ratings[players[name].steam_id] = {"ca": {"elo": elo}}
+@given("the lineup is:")
+def _lineup(players, ratings, datatable):
+    for row in table_rows(datatable):
+        player = players[row["player"]]
+        player.team = row["team"]
+        ratings[player.steam_id] = {"ca": {"elo": int(row["rating"])}}
 
 
 @given(parsers.parse('{name:w} joined the "{team}" team'))

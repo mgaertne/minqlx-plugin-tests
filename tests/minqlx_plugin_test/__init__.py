@@ -40,6 +40,7 @@ from .plugin import (
     setup_plugin,
 )
 from .stand_in import stand_in
+from .tables import table_rows
 
 # minqlx_plugin_test provides functions for unit testing plugin behavior for :class:`minqlx.Plugin`s.
 #
@@ -79,6 +80,7 @@ __all__ = [
     "setup_plugin",
     "stand_in",
     "stats_data",
+    "table_rows",
     "use_database",
 ]
 

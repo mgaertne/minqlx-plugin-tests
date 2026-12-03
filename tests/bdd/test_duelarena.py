@@ -33,11 +33,6 @@ def _try_to_join(player, team):
     return minqlx.EVENT_DISPATCHERS["team_switch_attempt"].dispatch(player, "spectator", team)
 
 
-@given(parsers.parse('{name:w} is on the "{team}" team'))
-def _is_on_team(players, name, team):
-    players[name].team = team
-
-
 @given("the duelarena plugin is loaded", target_fixture="plugin")
 def _plugin_loaded():
     return _load_plugin()

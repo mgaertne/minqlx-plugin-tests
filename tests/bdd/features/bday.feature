@@ -7,9 +7,11 @@ Feature: Celebrating birthdays
     Given today is the 15th of June 2025 around noon
     And the bday plugin is loaded
     And a game on "campgrounds" is in warmup
-    And player "Alice" is connected
-    And player "Bob" is connected
-    And player "Carol" is connected
+    And these players are connected:
+      | player |
+      | Alice  |
+      | Bob    |
+      | Carol  |
     And Alice is the server owner
 
   Scenario: A player registers a birthday and has to confirm it

@@ -8,15 +8,15 @@ Feature: Announcing the last 30 seconds of a round
     And a game on "campgrounds" is in progress
 
   Scenario: The warning comes 30 seconds before the round time limit
-    When a round starts
-    And 30 seconds are left in the round
+    Given a round has started
+    When 30 seconds are left in the round
     Then the announcer plays "sound/vo/30_second_warning.ogg"
     And the warning waited 120 seconds
 
   Scenario Outline: Another round time limit moves the warning
     Given the round time limit is <limit> seconds
-    When a round starts
-    And 30 seconds are left in the round
+    And a round has started
+    When 30 seconds are left in the round
     Then the warning waited <wait> seconds
 
     Examples:
@@ -26,8 +26,8 @@ Feature: Announcing the last 30 seconds of a round
 
   Scenario Outline: The announcer can be chosen and falls back to the standard one
     Given the announcer "<announcer>" is chosen
-    When a round starts
-    And 30 seconds are left in the round
+    And a round has started
+    When 30 seconds are left in the round
     Then the announcer plays "<sound>"
 
     Examples:
@@ -36,28 +36,28 @@ Feature: Announcing the last 30 seconds of a round
       | robot     | sound/vo/30_second_warning.ogg        |
 
   Scenario: A round that ended early gets no warning
-    When a round starts
-    And the round ends
-    And 30 seconds are left in the round
+    Given a round has started
+    And the round ended
+    When 30 seconds are left in the round
     Then nothing is announced
 
   Scenario: Only the round that is running gets a warning
-    When a round starts
-    And the round ends
-    And a round starts
-    And 30 seconds are left in the round
+    Given a round has started
+    And the round ended
+    And a round has started
+    When 30 seconds are left in the round
     Then the announcer plays "sound/vo/30_second_warning.ogg" once
 
   Scenario: Other game types get no warning
     Given a game of type "ft" on "campgrounds" is in progress
-    When a round starts
-    And 30 seconds are left in the round
+    And a round has started
+    When 30 seconds are left in the round
     Then nothing is announced
 
   Scenario Outline: Only a timeout during the round cancels the warning
     Given <timeout>
-    When a round starts
-    And 30 seconds are left in the round
+    And a round has started
+    When 30 seconds are left in the round
     Then <outcome>
 
     Examples:
@@ -67,7 +67,7 @@ Feature: Announcing the last 30 seconds of a round
       | a timeout ended before the round started | the announcer plays "sound/vo/30_second_warning.ogg"   |
 
   Scenario: The start of the match cancels a pending warning
-    When a round starts
-    And the match starts
-    And 30 seconds are left in the round
+    Given a round has started
+    And the match started
+    When 30 seconds are left in the round
     Then nothing is announced

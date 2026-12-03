@@ -7,17 +7,14 @@ Feature: Deciding a clan arena round with a showdown
   Background:
     Given the showdown plugin is loaded with the random weapons "gl"
     And a game on "campgrounds" is in progress
-    And player "Alice" is connected
-    And player "Bob" is connected
-    And player "Carol" is connected
-    And player "Dave" is connected
-    And player "Eve" is connected
+    And these players are in the round:
+      | player | team | state |
+      | Alice  | red  | alive |
+      | Bob    | red  | alive |
+      | Carol  | blue | alive |
+      | Dave   | blue | alive |
+      | Eve    | blue | alive |
     And round 1 has started
-    And Alice is alive on the "red" team
-    And Bob is alive on the "red" team
-    And Carol is alive on the "blue" team
-    And Dave is alive on the "blue" team
-    And Eve is alive on the "blue" team
 
   Scenario: A crowd against the last standing player triggers a showdown
     Given 2 more living players are on the blue team
@@ -73,17 +70,13 @@ Feature: Deciding a clan arena round with a showdown
     Then no showdown is announced
 
   Scenario: A skipped showdown is not rolled again in the same round
-    Given 2 more living players are on the blue team
-    And the dice skip the showdown
-    And Bob died
+    Given Bob's death skipped a showdown
     And the dice favour a showdown
     When Carol dies
     Then no showdown is announced
 
   Scenario: A new round rolls the dice again
-    Given 2 more living players are on the blue team
-    And the dice skip the showdown
-    And Bob died
+    Given Bob's death skipped a showdown
     And the round ended
     And round 2 has started
     And Bob is alive on the "red" team
@@ -142,17 +135,13 @@ Feature: Deciding a clan arena round with a showdown
     Then no showdown is announced
 
   Scenario: The countdown announces the weapon and the sides
-    Given 2 more living players are on the blue team
-    And the dice favour a showdown
-    And Bob died
+    Given Bob's death started a showdown
     When the countdown is over
     Then the countdown announces "Lube your nades..."
     And the countdown announces "^21vs5 - Go nading!"
 
   Scenario: The weapon is handed out when the countdown is over
-    Given 2 more living players are on the blue team
-    And the dice favour a showdown
-    And Bob died
+    Given Bob's death started a showdown
     When the countdown is over
     Then Alice wields the "gl" with haste
     And Carol wields the "gl" with haste
@@ -162,16 +151,12 @@ Feature: Deciding a clan arena round with a showdown
 
   Scenario: No music is played on match point of the other team
     Given the blue team has 7 points
-    And 2 more living players are on the blue team
-    And the dice favour a showdown
-    And Bob died
+    And Bob's death started a showdown
     When the countdown is over
     Then the sound "sound/gaunt_showdown/yakety_sax" is not played
 
   Scenario: Players who are dead get no weapon
-    Given 2 more living players are on the blue team
-    And the dice favour a showdown
-    And Bob died
+    Given Bob's death started a showdown
     When the countdown is over
     Then Bob is left untouched
 
@@ -184,9 +169,7 @@ Feature: Deciding a clan arena round with a showdown
     And Carol holds no kamikaze
 
   Scenario: Every death in the showdown is announced
-    Given 2 more living players are on the blue team
-    And the dice favour a showdown
-    And Bob died
+    Given Bob's death started a showdown
     And the countdown is over
     When Carol dies
     Then everybody is told "^7Nade showdown! Kill ^62^7 more enemies to restore weapons"
@@ -220,12 +203,9 @@ Feature: Deciding a clan arena round with a showdown
     Then the sound "sound/vo/humiliation1" is played
 
   Scenario: The weapons are restored when few opponents are left
-    Given 2 more living players are on the blue team
-    And the dice favour a showdown
-    And Bob died
+    Given Bob's death started a showdown
     And the countdown is over
-    And Carol died
-    And Dave died
+    And Carol and Dave died
     When Eve dies
     Then Alice is stripped of all weapons
     And the server console runs "g_guidedRocket 0"
@@ -233,13 +213,9 @@ Feature: Deciding a clan arena round with a showdown
     And the countdown announces "^3Restoring weapons in 5"
 
   Scenario: Everybody gets the weapons back when the restoring countdown is over
-    Given 2 more living players are on the blue team
-    And the dice favour a showdown
-    And Bob died
+    Given Bob's death started a showdown
     And the countdown is over
-    And Carol died
-    And Dave died
-    And Eve died
+    And Carol, Dave and Eve died
     When the countdown is over
     Then the countdown announces "^2FIGHT!"
     And Alice gets her weapons back
@@ -247,9 +223,7 @@ Feature: Deciding a clan arena round with a showdown
     And the sound "sound/vo_evil/fight" is played
 
   Scenario: The showdown ends with the round
-    Given 2 more living players are on the blue team
-    And the dice favour a showdown
-    And Bob died
+    Given Bob's death started a showdown
     And the countdown is over
     When the round ends
     Then the server console runs "g_friendlyfire 0"
@@ -258,9 +232,7 @@ Feature: Deciding a clan arena round with a showdown
     And the sounds are stopped
 
   Scenario: The music goes on when the last round ends
-    Given 2 more living players are on the blue team
-    And the dice favour a showdown
-    And Bob died
+    Given Bob's death started a showdown
     And the countdown is over
     And the blue team has 8 points
     When the round ends
@@ -356,8 +328,10 @@ Feature: Deciding a clan arena round with a showdown
 
   Scenario: A showdown needs living players on both teams
     Given Alice is an admin
-    And Carol is dead on the "blue" team
-    And Dave is dead on the "blue" team
-    And Eve is dead on the "blue" team
+    And the lineup is:
+      | player | team | state |
+      | Carol  | blue | dead  |
+      | Dave   | blue | dead  |
+      | Eve    | blue | dead  |
     When Alice types "!showdown rl"
     Then no showdown is announced

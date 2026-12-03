@@ -5,14 +5,12 @@ Feature: Duel arena with three players
 
   Background:
     Given a game on "campgrounds" is in warmup
-    And player "Alice" is connected
-    And player "Bob" is connected
-    And player "Carol" is connected
-    And player "Dave" is connected
-    And Alice is on the "red" team
-    And Bob is on the "blue" team
-    And Carol is on the "spectator" team
-    And Dave is on the "spectator" team
+    And these players are connected:
+      | player | team      |
+      | Alice  | red       |
+      | Bob    | blue      |
+      | Carol  | spectator |
+      | Dave   | spectator |
 
   Scenario: The third player activates the duel arena in warmup
     Given the duelarena plugin is loaded

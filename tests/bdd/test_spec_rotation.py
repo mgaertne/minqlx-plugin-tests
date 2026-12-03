@@ -1,6 +1,6 @@
 from types import SimpleNamespace
 
-from minqlx_plugin_test import editable_game, fake_runtime, game_start_data, round_end_data, setup_cvars
+from minqlx_plugin_test import editable_game, fake_runtime, game_start_data, round_end_data, setup_cvars, table_rows
 from mockito import any_, mock, verify
 from pytest_bdd import given, parsers, scenarios, then
 from pytest_bdd import when as when_step
@@ -21,11 +21,6 @@ def _plugin_loaded(db):
     plugin = spec_rotation()
     plugin._db_instance = db
     return plugin
-
-
-@given(parsers.re(rf'(?P<name>{NAMES}) is on the "(?P<team>{TEAMS})" team'))
-def _is_on_team(players, name, team):
-    players[name].team = team
 
 
 @given(parsers.re(rf"(?P<name>{NAMES}) waits in the spec rotation"))
@@ -53,20 +48,16 @@ def _has_games(db, players, name, games):
     db[f"minqlx:players:{players[name].steam_id}:games_completed"] = games
 
 
-@given(parsers.parse("everybody has dealt {damage:d} damage"))
-def _everybody_dealt(players, damage):
+@given(parsers.parse("round {number:d} was played with:"))
+def _round_played(plugin, players, number, datatable):
+    rows = table_rows(datatable)
     for player in players.values():
-        player.stats = SimpleNamespace(damage_dealt=damage)
-
-
-@given(parsers.re(rf"(?P<name>{NAMES}) has dealt (?P<damage>\d+) damage"))
-def _has_dealt(players, name, damage):
-    players[name].stats = SimpleNamespace(damage_dealt=int(damage))
-
-
-@given(parsers.parse("round {number:d} started"))
-def _round_started(plugin, number):
+        player.stats = SimpleNamespace(damage_dealt=0)
+    for row in rows:
+        players[row["player"]].team = row["team"]
     minqlx.EVENT_DISPATCHERS["round_start"].dispatch(number)
+    for row in rows:
+        players[row["player"]].stats = SimpleNamespace(damage_dealt=int(row["damage"]))
 
 
 @given(parsers.parse("the Steam ID {steam_id:d} waits in the spec rotation"))

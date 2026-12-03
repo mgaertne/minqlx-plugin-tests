@@ -12,6 +12,7 @@ from minqlx_plugin_test import (
     round_end_data,
     setup_cvars,
     setup_game_in_progress,
+    table_rows,
 )
 from mockito import any_, spy2, verify, when, when2
 from mockito.matchers import matches
@@ -183,6 +184,25 @@ def _is_spectator(players, name):
     stand_on(players[name], "spectator", alive=False)
 
 
+@given("the lineup is:")
+def _lineup(players, datatable):
+    for row in table_rows(datatable):
+        stand_on(players[row["player"]], row["team"], alive=row["state"] == "alive")
+
+
+@given("these players are in the round:")
+def _players_in_round(connect, datatable):
+    for row in table_rows(datatable):
+        stand_on(connect(row["player"]), row["team"], alive=row["state"] == "alive")
+
+
+@given(parsers.re(rf"(?P<name>{NAMES})'s death (?P<outcome>started|skipped) a showdown"))
+def _death_decided_showdown(plugin, players, dice, name, outcome):
+    _more_living_players(players, 2, "blue")
+    dice.roll = 1 if outcome == "started" else 100
+    _kill(players[name])
+
+
 @given(parsers.parse("{count:d} more living players are on the {team} team"))
 def _more_living_players(players, count, team):
     for _ in range(count):
@@ -213,11 +233,6 @@ def _dice_favour(dice):
     dice.roll = 1
 
 
-@given("the dice skip the showdown")
-def _dice_skip(dice):
-    dice.roll = 100
-
-
 @given(parsers.parse("the dice roll {roll:d}"))
 def _dice_roll(dice, roll):
     dice.roll = roll
@@ -243,20 +258,27 @@ def _redis_version(monkeypatch, version):
     monkeypatch.setattr("showdown.redis.VERSION", tuple(int(part) for part in version.split(".")))
 
 
+def _kill(player):
+    player.is_alive = False
+    player.health = 0
+    minqlx.EVENT_DISPATCHERS["death"].dispatch(player, None, death_data())
+
+
 @when_step("one of the extra players dies")
 def _extra_player_dies(plugin, players):
-    extra = next(player for name, player in players.items() if name.startswith("Extra") and player.is_alive)
-    extra.is_alive = False
-    extra.health = 0
-    minqlx.EVENT_DISPATCHERS["death"].dispatch(extra, None, death_data())
+    _kill(next(player for name, player in players.items() if name.startswith("Extra") and player.is_alive))
 
 
 @given(parsers.re(rf"(?P<name>{NAMES}) died"))
 @when_step(parsers.re(rf"(?P<name>{NAMES}) dies"))
 def _dies(plugin, players, name):
-    players[name].is_alive = False
-    players[name].health = 0
-    minqlx.EVENT_DISPATCHERS["death"].dispatch(players[name], None, death_data())
+    _kill(players[name])
+
+
+@given(parsers.re(rf"(?P<names>({NAMES})(, ({NAMES}))* and ({NAMES})) died"))
+def _all_died(plugin, players, names):
+    for name in names.replace(" and ", ", ").split(", "):
+        _kill(players[name])
 
 
 @when_step(parsers.re(rf'(?P<name>{NAMES}) switches to the "(?P<team>{TEAMS})" team'))

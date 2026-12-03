@@ -6,13 +6,13 @@ Feature: Rotating spectators into a running match
   Background:
     Given the spec_rotation plugin is loaded
     And a game on "campgrounds" is in progress
-    And player "Alice" is connected
-    And player "Bob" is connected
-    And player "Carol" is connected
-    And player "Dave" is connected
-    And player "Eve" is connected
-    And Alice is on the "red" team
-    And Bob is on the "blue" team
+    And these players are connected:
+      | player | team      |
+      | Alice  | red       |
+      | Bob    | blue      |
+      | Carol  | spectator |
+      | Dave   | spectator |
+      | Eve    | spectator |
 
   Scenario Outline: A spectator who wants into a full match joins the rotation instead
     When Carol tries to join the "<team>" team
@@ -226,16 +226,20 @@ Feature: Rotating spectators into a running match
   Scenario: The results are printed when a duel is over
     Given the red team has 1 points
     And round 1 ended in a draw
-    And Bob is on the "spectator" team
-    And Carol is on the "blue" team
+    And the teams are:
+      | player | team      |
+      | Bob    | spectator |
+      | Carol  | blue      |
     And the blue team has 2 points
     And round 2 ended in a draw
     And the red team has 8 points
     When round 8 ends with a win for red
-    Then everybody is told "DuelArena results:"
-    And everybody is told "Place ^31.^7 Alice ^7(Wins:^28^7)"
-    And everybody is told "Place ^32.^7 Carol ^7(Wins:^22^7)"
-    And everybody is told "Place ^33.^7 Bob ^7(Wins:^20^7)"
+    Then everybody is told:
+      | message                           |
+      | DuelArena results:                |
+      | Place ^31.^7 Alice ^7(Wins:^28^7) |
+      | Place ^32.^7 Carol ^7(Wins:^22^7) |
+      | Place ^33.^7 Bob ^7(Wins:^20^7)   |
 
   Scenario: A disconnecting player leaves the rotation
     Given Carol waits in the spec rotation
@@ -335,13 +339,13 @@ Feature: Rotating spectators into a running match
     Then Carol is not put on any team
 
   Scenario: The weakest player of the losing team swaps with the next in the rotation
-    Given Dave is on the "red" team
-    And Carol is on the "blue" team
-    And Eve waits in the spec rotation
-    And everybody has dealt 0 damage
-    And round 2 started
-    And Bob has dealt 100 damage
-    And Carol has dealt 20 damage
+    Given Eve waits in the spec rotation
+    And round 2 was played with:
+      | player | team | damage |
+      | Alice  | red  | 0      |
+      | Bob    | blue | 100    |
+      | Carol  | blue | 20     |
+      | Dave   | red  | 0      |
     When round 2 ends with a win for red
     Then Eve is put on the "blue" team
     And Carol is put on the "spectator" team
@@ -350,13 +354,13 @@ Feature: Rotating spectators into a running match
     And the spec rotation holds Carol
 
   Scenario: Blue can lose as well
-    Given Dave is on the "red" team
-    And Carol is on the "blue" team
-    And Eve waits in the spec rotation
-    And everybody has dealt 0 damage
-    And round 2 started
-    And Alice has dealt 5 damage
-    And Dave has dealt 80 damage
+    Given Eve waits in the spec rotation
+    And round 2 was played with:
+      | player | team | damage |
+      | Alice  | red  | 5      |
+      | Bob    | blue | 0      |
+      | Carol  | blue | 0      |
+      | Dave   | red  | 80     |
     When round 2 ends with a win for blue
     Then Eve is put on the "red" team
     And Alice is put on the "spectator" team

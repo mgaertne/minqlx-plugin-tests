@@ -10,6 +10,7 @@ from minqlx_plugin_test import (
     setup_cvar,
     setup_game_in_progress,
     setup_game_in_warmup,
+    table_rows,
 )
 from mockito import any_, mock, verify, when, when2
 from mockito.matchers import matches
@@ -85,11 +86,39 @@ def _players():
     return {}
 
 
+@pytest.fixture(name="connect")
+def _connect(players):
+    """Connects one of the named players to the server and returns the fake player."""
+
+    def connect(name, team="spectator"):
+        players[name] = fake_player(STEAM_IDS[name], name, team=team, _id=len(players))
+        players[name].stats = None
+        connected_players(*players.values())
+        return players[name]
+
+    return connect
+
+
 @given(parsers.parse('player "{name}" is connected'))
-def _player_connected(players, name):
-    players[name] = fake_player(STEAM_IDS[name], name, _id=len(players))
-    players[name].stats = None
-    connected_players(*players.values())
+def _player_connected(connect, name):
+    connect(name)
+
+
+@given("these players are connected:")
+def _players_connected(connect, datatable):
+    for row in table_rows(datatable):
+        connect(row["player"], row.get("team", "spectator"))
+
+
+@given(parsers.parse('{name:w} is on the "{team}" team'))
+def _is_on_team(players, name, team):
+    players[name].team = team
+
+
+@given("the teams are:")
+def _teams_are(players, datatable):
+    for row in table_rows(datatable):
+        players[row["player"]].team = row["team"]
 
 
 @given(parsers.parse("{name} is the server owner"))
@@ -136,6 +165,12 @@ def _channel_is_told(mock_channel, text):
 @then(parsers.parse('everybody is told "{text}"'))
 def _everybody_is_told(text):
     assert_plugin_sent_to_console(text)
+
+
+@then("everybody is told:")
+def _everybody_is_told_all(datatable):
+    for row in table_rows(datatable):
+        assert_plugin_sent_to_console(row["message"])
 
 
 @then("the join is allowed")

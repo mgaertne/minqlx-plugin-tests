@@ -6,8 +6,10 @@ Feature: Limiting the application games of low-rated players
   Background:
     Given the merciful_elo_limit plugin is loaded with a minimum rating of 800 and 10 application games
     And a game on "campgrounds" is in progress
-    And player "Alice" is connected
-    And player "Bob" is connected
+    And these players are connected:
+      | player |
+      | Alice  |
+      | Bob    |
     And Alice has permission 1
     And Bob has permission 2
 

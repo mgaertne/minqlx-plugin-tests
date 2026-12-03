@@ -6,8 +6,10 @@ Feature: Switching the game mode between PQL and VQL
   Background:
     Given the custom_modes_vote plugin is loaded with "vql" as the default mode
     And nobody but the owner has admin rights
-    And player "Alice" is connected
-    And player "Bob" is connected
+    And these players are connected:
+      | player |
+      | Alice  |
+      | Bob    |
     And Bob is the server owner
 
   Scenario: The owner switches the mode

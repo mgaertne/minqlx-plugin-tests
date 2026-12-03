@@ -6,12 +6,11 @@ Feature: Custom call votes
   Background:
     Given the custom_votes plugin is loaded
     And a game on "campgrounds" is in warmup
-    And player "Alice" is connected
-    And player "Bob" is connected
-    And player "Carol" is connected
-    And Alice is on the "red" team
-    And Bob is on the "blue" team
-    And Carol is on the "red" team
+    And these players are connected:
+      | player | team |
+      | Alice  | red  |
+      | Bob    | blue |
+      | Carol  | red  |
 
   Scenario Outline: Damage through floors can be switched on and off
     When Alice calls the vote "thrufloors <switch>"

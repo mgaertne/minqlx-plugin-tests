@@ -6,9 +6,11 @@ Feature: Frag statistics between players
   Background:
     Given the frag_stats plugin is loaded
     And a game on "campgrounds" is in progress
-    And player "Alice" is connected
-    And player "Bob" is connected
-    And player "Carol" is connected
+    And these players are connected:
+      | player |
+      | Alice  |
+      | Bob    |
+      | Carol  |
 
   Scenario: Nobody has fragged anyone yet
     When Alice types "!mapsoulz"
@@ -50,8 +52,8 @@ Feature: Frag statistics between players
 
   Scenario: The statistics start over with every game
     Given Alice fragged Bob
-    When a new game is counting down
-    And Alice types "!mapsoulz"
+    And a new game is counting down
+    When Alice types "!mapsoulz"
     Then the channel is told "Alice^7 didn't reap any soulz, yet."
 
   Scenario: Frags are kept in the database for the overall statistics

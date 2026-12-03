@@ -6,17 +6,14 @@ Feature: Letting a showdown run until the round ends
   Background:
     Given the showdown plugin is loaded with the random weapons "gl" and no early restoring
     And a game on "campgrounds" is in progress
-    And player "Alice" is connected
-    And player "Bob" is connected
-    And player "Carol" is connected
-    And player "Dave" is connected
-    And player "Eve" is connected
+    And these players are in the round:
+      | player | team | state |
+      | Alice  | red  | alive |
+      | Bob    | red  | alive |
+      | Carol  | blue | alive |
+      | Dave   | blue | alive |
+      | Eve    | blue | alive |
     And round 1 has started
-    And Alice is alive on the "red" team
-    And Bob is alive on the "red" team
-    And Carol is alive on the "blue" team
-    And Dave is alive on the "blue" team
-    And Eve is alive on the "blue" team
     And 2 more living players are on the blue team
     And the dice favour a showdown
 

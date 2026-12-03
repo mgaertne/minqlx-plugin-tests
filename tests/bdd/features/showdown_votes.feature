@@ -6,17 +6,14 @@ Feature: Letting the team decide on a showdown
   Background:
     Given the showdown plugin is loaded with showdown votes
     And a game on "campgrounds" is in progress
-    And player "Alice" is connected
-    And player "Bob" is connected
-    And player "Carol" is connected
-    And player "Dave" is connected
-    And player "Eve" is connected
+    And these players are in the round:
+      | player | team | state |
+      | Alice  | red  | alive |
+      | Bob    | red  | alive |
+      | Carol  | red  | alive |
+      | Dave   | blue | alive |
+      | Eve    | blue | alive |
     And round 1 has started
-    And Alice is alive on the "red" team
-    And Bob is alive on the "red" team
-    And Carol is alive on the "red" team
-    And Dave is alive on the "blue" team
-    And Eve is alive on the "blue" team
     And Bob died
 
   Scenario: The dead team mates are asked what to do with the last standing player
@@ -121,11 +118,13 @@ Feature: Letting the team decide on a showdown
     And the weapons are not restored
 
   Scenario: The last opponent of a blue player is announced as well
-    Given Alice is alive on the "blue" team
-    And Bob is dead on the "blue" team
-    And Carol is alive on the "blue" team
-    And Dave is alive on the "red" team
-    And Eve is alive on the "red" team
+    Given the lineup is:
+      | player | team | state |
+      | Alice  | blue | alive |
+      | Bob    | blue | dead  |
+      | Carol  | blue | alive |
+      | Dave   | red  | alive |
+      | Eve    | red  | alive |
     And Carol died
     And Bob typed "!showdown"
     And Carol typed "!showdown"
