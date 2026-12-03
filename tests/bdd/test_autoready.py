@@ -140,11 +140,6 @@ def _countdown_is_running(countdowns, seconds):
     assert [countdown.duration for countdown in running] == [seconds]
 
 
-@then(parsers.parse('{name:w} is put on the "{team}" team'))
-def _is_put_on(players, name, team):
-    players[name].assert_was_put_on(team)
-
-
 @then("no countdown is running")
 def _no_countdown_is_running(countdowns):
     assert not [countdown for countdown in countdowns if countdown.is_alive()]

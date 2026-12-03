@@ -61,11 +61,6 @@ def _lineup(players, datatable):
         player.health = int(row["health"])
 
 
-@given(parsers.parse("{name:w} has {health:d} health"))
-def _has_health(players, name, health):
-    players[name].health = health
-
-
 @given("a new game is counting down")
 def _new_game_counts_down(plugin):
     minqlx.EVENT_DISPATCHERS["game_countdown"].dispatch()

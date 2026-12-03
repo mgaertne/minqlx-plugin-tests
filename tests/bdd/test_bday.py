@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from minqlx_plugin_test import PLAYER_NAME, fake_runtime, game_end_data, setup_cvars
+from minqlx_plugin_test import fake_runtime, game_end_data, setup_cvars
 from mockito import any_, mock, verify, when, when2
 from pytest_bdd import given, parsers, scenarios, then
 from pytest_bdd import when as when_step
@@ -116,12 +116,6 @@ def _types_in_red_team_chat(players, name, message):
     fake_runtime.join_minqlx_threads()
 
 
-@when_step(parsers.parse("{name:w} has loaded"))
-def _has_loaded(plugin, players, name):
-    minqlx.EVENT_DISPATCHERS["player_loaded"].dispatch(players[name])
-    fake_runtime.run_delayed_tasks()
-
-
 @when_step("the game ends")
 def _game_ends(plugin):
     minqlx.EVENT_DISPATCHERS["game_end"].dispatch(game_end_data())
@@ -130,16 +124,6 @@ def _game_ends(plugin):
 @when_step(parsers.parse('{name:w} joins the "{team}" team'))
 def _joins_team(plugin, players, name, team):
     minqlx.EVENT_DISPATCHERS["team_switch"].dispatch(players[name], "spectator", team)
-
-
-@then(parsers.parse('{name:Player} is told "{text}"', extra_types=PLAYER_NAME))
-def _is_told(players, name, text):
-    players[name].assert_was_told(text)
-
-
-@then(parsers.parse("{name:w} is not told anything"))
-def _is_not_told(players, name):
-    verify(players[name], times=0).tell(any_)
 
 
 @then(parsers.parse('the main chat is told "{text}"'))

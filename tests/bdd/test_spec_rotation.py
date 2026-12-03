@@ -1,7 +1,6 @@
 from types import SimpleNamespace
 
 from minqlx_plugin_test import (
-    PLAYER_NAME,
     editable_game,
     fake_runtime,
     game_start_data,
@@ -125,12 +124,6 @@ def _disconnects(plugin, players, name):
     minqlx.EVENT_DISPATCHERS["player_disconnect"].dispatch(players[name], "disconnected")
 
 
-@when_step(parsers.parse("{name:w} has loaded"))
-def _has_loaded(plugin, players, name):
-    minqlx.EVENT_DISPATCHERS["player_loaded"].dispatch(players[name])
-    fake_runtime.run_delayed_tasks()
-
-
 @when_step("the game starts")
 def _game_starts(plugin):
     minqlx.EVENT_DISPATCHERS["game_start"].dispatch(game_start_data())
@@ -155,27 +148,6 @@ def _round_ends_in_draw(plugin, number):
 @when_step("the map changes")
 def _map_changes(plugin):
     minqlx.EVENT_DISPATCHERS["map"].dispatch("aerowalk", "ca")
-
-
-@then(parsers.parse('{name:Player} is told "{text}"', extra_types=PLAYER_NAME))
-def _is_told(players, name, text):
-    players[name].assert_was_told(text)
-
-
-@then(parsers.parse("{name:w} is not told anything"))
-def _is_not_told(players, name):
-    verify(players[name], times=0).tell(any_)
-
-
-@then(parsers.parse('{name:w} is put on the "{team}" team'))
-def _is_put_on_team(players, name, team):
-    players[name].assert_was_put_on(team)
-
-
-@then(parsers.parse('{newcomer:w} takes {name:w}\'s place on the "{team}" team'))
-def _takes_place(players, newcomer, name, team):
-    players[newcomer].assert_was_put_on(team)
-    players[name].assert_was_put_on("spectator")
 
 
 @then(parsers.parse("{name:w} is not put on any team"))

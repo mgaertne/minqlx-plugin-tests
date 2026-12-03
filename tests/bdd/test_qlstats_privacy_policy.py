@@ -61,9 +61,14 @@ def _alice_tries_to_join_repeatedly(players, team, times):
     return allowed
 
 
-@then(parsers.parse('Alice is told "{text}"'))
-def _alice_is_told(players, text):
-    players["Alice"].assert_was_told(text)
+@given(parsers.parse("{admin:w} made an exception for {name:w}"))
+def _made_exception(plugin, players, mock_channel, admin, name):
+    minqlx.COMMANDS.handle_input(players[admin], f"!except {name}", mock_channel)
+
+
+@given(parsers.parse("{admin:w} switched the check off"))
+def _switched_check_off(plugin, players, mock_channel, admin):
+    minqlx.COMMANDS.handle_input(players[admin], "!privacy", mock_channel)
 
 
 @then("Alice is kicked")

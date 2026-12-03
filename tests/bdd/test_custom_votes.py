@@ -48,20 +48,10 @@ def _alice_votes_yes(players):
     verify(minqlx).client_command(players["Alice"].id, "vote yes")
 
 
-@then(parsers.parse('Alice is told "{text}"'))
-def _alice_is_told(players, text):
-    players["Alice"].assert_was_told(text.replace("\\n", "\n"))
-
-
-@then("the vote is taken over by the plugin")
-def _vote_is_taken_over(vote_called_result):
-    assert vote_called_result is False
-
-
 @then("the plugin refuses the vote")
 def _plugin_refuses_vote(vote_called_result):
     _no_vote_is_started()
-    _vote_is_taken_over(vote_called_result)
+    assert vote_called_result is False
 
 
 @then("the vote is left to the server")

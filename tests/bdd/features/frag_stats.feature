@@ -57,7 +57,7 @@ Feature: Frag statistics between players
     Then the channel is told "Alice^7 didn't reap any soulz, yet."
 
   Scenario: Frags are kept in the database for the overall statistics
-    When Alice fragged Bob
+    When Alice frags Bob
     Then the database counted Alice's soul of Bob once
 
   Scenario Outline: The overall statistics against another player tell who leads

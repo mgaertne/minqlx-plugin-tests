@@ -31,7 +31,7 @@ Feature: Balancing the teams when players join and when a team dominates
       | Dave   | spectator | 1000   |
     And Carol joined the "red" team
     When Dave tries to join the "any" team
-    Then Carol gets the message "Carol, you have been moved to ^4blue^7 to maintain team balance."
+    Then Carol is told "Carol, you have been moved to ^4blue^7 to maintain team balance."
     And Carol is put on the "blue" team
     And Dave is put on the "red" team
     And the join is stopped
@@ -57,7 +57,7 @@ Feature: Balancing the teams when players join and when a team dominates
       | Dave   | spectator | 1000   |
     And Carol joined the "red" team
     When Dave tries to join the "blue" team
-    Then Dave gets the message "Dave, you have been moved to ^1red^7 to maintain team balance."
+    Then Dave is told "Dave, you have been moved to ^1red^7 to maintain team balance."
     And Dave is put on the "red" team
     And the join is stopped
 
@@ -118,23 +118,28 @@ Feature: Balancing the teams when players join and when a team dominates
     Then the join is allowed
     And everybody is told "^1balance^7 plugin not loaded, ^1auto rebalance^7 not possible."
 
-  Scenario Outline: The lead decides whether the balance plugin is asked for a suggestion
+  Scenario: A lead of three rounds asks the balance plugin for a suggestion
+    Given the lineup is:
+      | player | team | rating |
+      | Alice  | red  | 2000   |
+      | Bob    | blue | 1000   |
+    And the score is red 3, blue 0
+    When the "red" team wins a round
+    Then the balance plugin is asked to suggest a rebalance
+
+  Scenario Outline: A small lead or a decided match needs no suggestion
     Given the lineup is:
       | player | team | rating |
       | Alice  | red  | 2000   |
       | Bob    | blue | 1000   |
     And the score is red <red>, blue <blue>
     When the "red" team wins a round
-    Then the balance plugin <reaction>
+    Then the balance plugin is not asked
 
-    Examples: A lead of three rounds is enough
-      | red | blue | reaction                           |
-      | 3   | 0    | is asked to suggest a rebalance    |
-
-    Examples: A small lead or a decided match needs no suggestion
-      | red | blue | reaction      |
-      | 2   | 1    | is not asked  |
-      | 8   | 0    | is not asked  |
+    Examples:
+      | red | blue |
+      | 2   | 1    |
+      | 8   | 0    |
 
   Scenario: Three won rounds in a row ask for a suggestion even with a small lead
     Given the lineup is:

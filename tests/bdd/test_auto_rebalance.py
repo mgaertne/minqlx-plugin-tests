@@ -88,16 +88,6 @@ def _team_wins_a_round(plugin, team):
     _round_ends(plugin, team)
 
 
-@then(parsers.parse('{name:w} gets the message "{text}"'))
-def _is_told(players, name, text):
-    players[name].assert_was_told(text)
-
-
-@then(parsers.parse('{name:w} is put on the "{team}" team'))
-def _is_put_on(players, name, team):
-    players[name].assert_was_put_on(team)
-
-
 @then("the balance plugin is asked to suggest a rebalance")
 def _balance_is_asked(players):
     playing = {player.steam_id: "ca" for player in players.values() if player.team in ["red", "blue"]}

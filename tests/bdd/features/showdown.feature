@@ -28,28 +28,31 @@ Feature: Deciding a clan arena round with a showdown
 
   Scenario Outline: The more players are alive, the more likely the showdown is
     Given <more> more living players are on the blue team
+    And the dice roll <chance>
+    When Bob dies
+    Then a showdown is announced
+
+    Examples: Five players alive have a chance of 5, every further player adds 5
+      | more | chance |
+      | 1    | 5      |
+      | 2    | 10     |
+      | 3    | 15     |
+      | 4    | 20     |
+      | 5    | 25     |
+
+  Scenario Outline: A roll above the chance starts no showdown
+    Given <more> more living players are on the blue team
     And the dice roll <roll>
     When Bob dies
-    Then <outcome>
+    Then no showdown is announced
 
-    Examples: Five players alive
-      | more | roll | outcome                      |
-      | 1    | 5    | a showdown is announced      |
-      | 1    | 6    | no showdown is announced     |
-
-    Examples: Six to eight players alive
-      | more | roll | outcome                      |
-      | 2    | 10   | a showdown is announced      |
-      | 2    | 11   | no showdown is announced     |
-      | 3    | 15   | a showdown is announced      |
-      | 3    | 16   | no showdown is announced     |
-      | 4    | 20   | a showdown is announced      |
-      | 4    | 21   | no showdown is announced     |
-
-    Examples: More players alive
-      | more | roll | outcome                      |
-      | 5    | 25   | a showdown is announced      |
-      | 5    | 26   | no showdown is announced     |
+    Examples:
+      | more | roll |
+      | 1    | 6    |
+      | 2    | 11   |
+      | 3    | 16   |
+      | 4    | 21   |
+      | 5    | 26   |
 
   Scenario: A small group of opponents is no reason for a showdown
     Given the dice favour a showdown

@@ -52,13 +52,8 @@ def _is_dead(players, name):
     players[name].is_alive = False
 
 
-@given(parsers.parse("{name:w} has {health:d} health"))
-def _has_health(players, name, health):
-    players[name].health = health
-
-
-@given(parsers.parse("{name:w} starts over"))
-def _starts_over(players, name):
+@given(parsers.parse("{name:w} respawned"))
+def _respawned(players, name):
     players[name].health = 100
     players[name].armor = 50
     forget_invocations(players[name])

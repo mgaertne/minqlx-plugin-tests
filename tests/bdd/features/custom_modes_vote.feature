@@ -40,13 +40,11 @@ Feature: Switching the game mode between PQL and VQL
 
   Scenario: Voting for the mode that is already running is stopped
     When Alice calls the vote "mode vql"
-    Then the vote is taken over by the plugin
-    And no vote is started
+    Then the plugin refuses the vote
 
   Scenario: Votes for other things are left alone
     When Alice calls the vote "map campgrounds ca"
-    Then the vote is passed on to the server
-    And no vote is started
+    Then the vote is left to the server
 
   Scenario: A passed mode vote switches the mode
     Given a vote "mode pql" is running

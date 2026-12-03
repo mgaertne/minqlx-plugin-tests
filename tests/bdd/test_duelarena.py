@@ -2,8 +2,8 @@ import inspect
 import time
 
 import pytest
-from minqlx_plugin_test import assert_plugin_sent_to_console, editable_game, game_end_data, setup_cvars
-from pytest_bdd import given, parsers, scenarios, then
+from minqlx_plugin_test import editable_game, game_end_data, setup_cvars
+from pytest_bdd import given, parsers, scenarios
 from pytest_bdd import when as when_step
 
 import minqlx
@@ -93,18 +93,3 @@ def _match_ends(plugin, red, blue):
 @when_step("the match is aborted")
 def _match_is_aborted(plugin):
     minqlx.EVENT_DISPATCHERS["game_end"].dispatch(game_end_data(ABORTED=True, TSCORE0=0, TSCORE1=0))
-
-
-@then(parsers.parse('{name:w} is put on the "{team}" team'))
-def _is_put_on(players, name, team):
-    players[name].assert_was_put_on(team)
-
-
-@then(parsers.parse('{name:w} gets the message "{text}"'))
-def _gets_the_message(players, name, text):
-    players[name].assert_was_told(text)
-
-
-@then(parsers.parse('everybody is not told "{text}"'))
-def _everybody_is_not_told(text):
-    assert_plugin_sent_to_console(text, times=0)

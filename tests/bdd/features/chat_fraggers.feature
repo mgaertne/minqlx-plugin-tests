@@ -81,14 +81,14 @@ Feature: Protecting players who are chatting
 
   Scenario: Killing a chatting opponent after little damage warns the killer
     Given Alice damaged Bob with 40 points
-    And Alice starts over
+    And Alice respawned
     When Alice kills Bob
     Then Alice sees "^1Shoot Chatters = Insta-Ban"
     And Alice is not punished
 
   Scenario: Killing a chatting opponent after much damage punishes the killer
     Given Alice damaged Bob with 120 points
-    And Alice starts over
+    And Alice respawned
     When Alice kills Bob
     Then Alice sees "^1You have been warned!"
     And Alice is punished
@@ -100,7 +100,7 @@ Feature: Protecting players who are chatting
   Scenario: Killing an opponent who stopped chatting is fine
     Given Alice damaged Bob with 120 points
     And Bob is on the "blue" team
-    And Alice starts over
+    And Alice respawned
     When Alice kills Bob
     Then Alice sees no message
     And Alice is not punished
@@ -111,7 +111,7 @@ Feature: Protecting players who are chatting
 
   Scenario: Kills are not watched outside a running match
     Given Alice damaged Bob with 120 points
-    And Alice starts over
+    And Alice respawned
     And a game on "campgrounds" is in warmup
     When Alice kills Bob
     Then Alice sees no message

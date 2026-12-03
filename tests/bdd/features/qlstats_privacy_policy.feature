@@ -34,17 +34,23 @@ Feature: Restricting the server to certain QLStats.net privacy settings
     When Alice tries to join the "red" team from spectators 3 times
     Then Alice is kicked
 
-  Scenario: An admin can allow a player to join despite the privacy setting
-    Given QLStats.net lists Alice with the privacy setting "private"
+  Scenario: An admin can make an exception for a player
     When Bob types "!except Alice"
     Then the channel is told "^7An admin has allowed ^2Alice^7 to temporarily join despite missing or inadequate qlstats privacy information."
+
+  Scenario: A player with an exception may join despite the privacy setting
+    Given QLStats.net lists Alice with the privacy setting "private"
+    And Bob made an exception for Alice
     When Alice tries to join the "red" team from spectators
     Then the join is allowed
 
   Scenario: An admin can switch the check off
-    Given QLStats.net lists Alice with the privacy setting "private"
     When Bob types "!privacy"
     Then the channel is told "^7QLStats policy check disabled. Everyone will be able to join."
+
+  Scenario: Everybody may join while the check is switched off
+    Given QLStats.net lists Alice with the privacy setting "private"
+    And Bob switched the check off
     When Alice tries to join the "red" team from spectators
     Then the join is allowed
 

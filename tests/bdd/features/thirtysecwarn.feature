@@ -54,17 +54,22 @@ Feature: Announcing the last 30 seconds of a round
     When 30 seconds are left in the round
     Then nothing is announced
 
-  Scenario Outline: Only a timeout during the round cancels the warning
-    Given <timeout>
+  Scenario Outline: A timeout during the round cancels the warning
+    Given a timeout <timing>
     And a round has started
     When 30 seconds are left in the round
-    Then <outcome>
+    Then nothing is announced
 
     Examples:
-      | timeout                                  | outcome                                                |
-      | a timeout was called during the round    | nothing is announced                                   |
-      | a timeout ended after the round started  | nothing is announced                                   |
-      | a timeout ended before the round started | the announcer plays "sound/vo/30_second_warning.ogg"   |
+      | timing                         |
+      | was called during the round    |
+      | ended after the round started  |
+
+  Scenario: A timeout before the round keeps the warning
+    Given a timeout ended before the round started
+    And a round has started
+    When 30 seconds are left in the round
+    Then the announcer plays "sound/vo/30_second_warning.ogg"
 
   Scenario: The start of the match cancels a pending warning
     Given a round has started

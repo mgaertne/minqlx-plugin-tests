@@ -55,32 +55,27 @@ def _has_permission(db, players, name, level):
     when(db).get_permission(players[name]).thenReturn(level)
 
 
-@given(parsers.parse("the balance plugin rates Alice with {elo:d}"))
-def _alice_is_rated(ratings, players, elo):
-    ratings[players["Alice"].steam_id] = {"ca": {"elo": elo}}
+@given(parsers.parse("the balance plugin rates {name:w} with {elo:d}"))
+def _is_rated(ratings, players, name, elo):
+    ratings[players[name].steam_id] = {"ca": {"elo": elo}}
 
 
-@given(parsers.parse("Alice used {games:d} application games"))
-def _alice_used_games(db, players, games):
-    key = APPLICATION_GAMES_KEY.format(players["Alice"].steam_id)
+@given(parsers.parse("{name:w} used {games:d} application games"))
+def _used_games(db, players, name, games):
+    key = APPLICATION_GAMES_KEY.format(players[name].steam_id)
     timestamps = [time.time() - day * 86400 for day in range(games)]
     when(db).exists(key).thenReturn(True)
     when(db).zrangebyscore(key, any_, "+INF").thenReturn(timestamps)
 
 
-@given("Alice is fully connected")
-def _alice_is_fully_connected(players):
-    players["Alice"].connection_state = "active"
+@given(parsers.parse("{name:w} is fully connected"))
+def _is_fully_connected(players, name):
+    players[name].connection_state = "active"
 
 
-@given(parsers.parse('Alice plays for the "{team}" team'))
-def _alice_plays_for(players, team):
-    players["Alice"].team = team
-
-
-@when_step("Alice has loaded")
-def _alice_has_loaded(plugin, players):
-    minqlx.EVENT_DISPATCHERS["player_loaded"].dispatch(players["Alice"])
+@given(parsers.parse('{name:w} plays for the "{team}" team'))
+def _plays_for(players, name, team):
+    players[name].team = team
 
 
 @when_step("a round starts")
@@ -93,16 +88,6 @@ def _alice_is_warned(players, left, games):
     players["Alice"].assert_was_told(
         matches(rf"^Alice, this is a \^1Skill Warning! .*\^3{left} \^7of {games} application matches left")
     )
-
-
-@then("Alice is not told anything")
-def _alice_is_not_told(players):
-    verify(players["Alice"], times=0).tell(any_)
-
-
-@then(parsers.parse('Bob is told "{text}"'))
-def _bob_is_told(players, text):
-    players["Bob"].assert_was_told(text)
 
 
 @then(parsers.parse("Alice is kicked for using up the {games:d} application games"))

@@ -4,7 +4,6 @@ from types import SimpleNamespace
 
 import pytest
 from minqlx_plugin_test import (
-    PLAYER_NAME,
     assert_plugin_played_sound,
     connected_players,
     death_data,
@@ -212,11 +211,6 @@ def _more_living_players(players, count, team):
     connected_players(*players.values())
 
 
-@given(parsers.parse("{name:w} has {health:d} health"))
-def _has_health(players, name, health):
-    players[name].health = int(health)
-
-
 @given(parsers.parse("{name:w} is an admin"))
 def _is_admin(players, name):
     players[name].privileges = "admin"
@@ -337,24 +331,9 @@ def _no_showdown_is_announced():
     verify(Plugin, times=0).msg(matches(r".*showdown!"))
 
 
-@then(parsers.parse('everybody is not told "{text}"'))
-def _everybody_is_not_told(text):
-    verify(Plugin, times=0).msg(text)
-
-
 @then("no vote is counted")
 def _no_vote_is_counted():
     verify(Plugin, times=0).msg(matches(r".*voted for"))
-
-
-@then(parsers.parse('{name:Player} is told "{text}"', extra_types=PLAYER_NAME))
-def _is_told(players, name, text):
-    players[name].assert_was_told(text)
-
-
-@then(parsers.parse("{name:w} is not told anything"))
-def _is_not_told(players, name):
-    verify(players[name], times=0).tell(any_)
 
 
 @then(parsers.parse("{name:w} is asked to vote on the fate of {target:w}"))

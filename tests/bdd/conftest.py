@@ -3,6 +3,7 @@ from fnmatch import fnmatch
 import pytest
 import redis
 from minqlx_plugin_test import (
+    PLAYER_NAME,
     assert_plugin_sent_to_console,
     connected_players,
     fake_player,
@@ -121,6 +122,11 @@ def _teams_are(players, datatable):
         players[row["player"]].team = row["team"]
 
 
+@given(parsers.parse("{name:w} has {health:d} health"))
+def _has_health(players, name, health):
+    players[name].health = health
+
+
 @given(parsers.parse("{name} is the server owner"))
 def _server_owner(name):
     setup_cvar("qlx_owner", str(STEAM_IDS[name]))
@@ -157,6 +163,33 @@ def _types(players, mock_channel, name, message):
     fake_runtime.join_minqlx_threads()
 
 
+@when_step(parsers.parse("{name:w} has loaded"))
+def _has_loaded(plugin, players, name):
+    minqlx.EVENT_DISPATCHERS["player_loaded"].dispatch(players[name])
+    fake_runtime.run_delayed_tasks()
+
+
+@then(parsers.parse('{name:Player} is told "{text}"', extra_types=PLAYER_NAME))
+def _is_told(players, name, text):
+    players[name].assert_was_told(text.replace("\\n", "\n"))
+
+
+@then(parsers.parse("{name:w} is not told anything"))
+def _is_not_told(players, name):
+    verify(players[name], times=0).tell(any_)
+
+
+@then(parsers.parse('{name:w} is put on the "{team}" team'))
+def _is_put_on(players, name, team):
+    players[name].assert_was_put_on(team)
+
+
+@then(parsers.parse('{newcomer:w} takes {name:w}\'s place on the "{team}" team'))
+def _takes_place(players, newcomer, name, team):
+    players[newcomer].assert_was_put_on(team)
+    players[name].assert_was_put_on("spectator")
+
+
 @then(parsers.parse('the channel is told "{text}"'))
 def _channel_is_told(mock_channel, text):
     verify(mock_channel).reply(text)
@@ -167,10 +200,20 @@ def _everybody_is_told(text):
     assert_plugin_sent_to_console(text)
 
 
+@then(parsers.parse('everybody is not told "{text}"'))
+def _everybody_is_not_told(text):
+    assert_plugin_sent_to_console(text, times=0)
+
+
 @then("everybody is told:")
 def _everybody_is_told_all(datatable):
     for row in table_rows(datatable):
         assert_plugin_sent_to_console(row["message"])
+
+
+@then("the vote is taken over by the plugin")
+def _vote_is_taken_over(vote_called_result):
+    assert vote_called_result is False
 
 
 @then("the join is allowed")

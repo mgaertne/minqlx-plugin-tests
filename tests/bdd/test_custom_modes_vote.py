@@ -65,22 +65,19 @@ def _console_is_not_changed():
     verify(minqlx, times=0).console_command(any_)
 
 
-@then("the vote is taken over by the plugin")
-def _vote_is_taken_over(vote_called_result):
-    assert vote_called_result is False
-
-
-@then("the vote is passed on to the server")
-def _vote_is_passed_on(vote_called_result):
-    assert vote_called_result is not False
-
-
 @then("Alice votes yes for it")
 def _alice_votes_yes(players):
     verify(Plugin).callvote("mode pql", "mode pql")
     verify(minqlx).client_command(players["Alice"].id, "vote yes")
 
 
-@then("no vote is started")
-def _no_vote_is_started():
+@then("the plugin refuses the vote")
+def _plugin_refuses_vote(vote_called_result):
     verify(Plugin, times=0).callvote(any_, any_)
+    assert vote_called_result is False
+
+
+@then("the vote is left to the server")
+def _vote_is_left_to_server(vote_called_result):
+    verify(Plugin, times=0).callvote(any_, any_)
+    assert vote_called_result is not False

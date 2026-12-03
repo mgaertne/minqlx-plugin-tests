@@ -36,7 +36,7 @@ def _death(victim, killer, means_of_death):
 
 
 @given(parsers.parse("{killer:w} fragged {victim:w}"))
-@when_step(parsers.parse("{killer:w} fragged {victim:w}"))
+@when_step(parsers.parse("{killer:w} frags {victim:w}"))
 def _fragged(plugin, players, killer, victim):
     _death(players[victim], players[killer], "ROCKET")
 

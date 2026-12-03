@@ -27,9 +27,8 @@ Feature: Duel arena with three players
     Given a duel arena match is running with Alice against Bob and Carol waiting
     And the score is red 1, blue 0
     When the "red" team wins a round
-    Then Carol is put on the "blue" team
-    And Bob is put on the "spectator" team
-    And Bob gets the message "Bob, you've been put back to DuelArena queue. Prepare for your next duel!"
+    Then Carol takes Bob's place on the "blue" team
+    And Bob is told "Bob, you've been put back to DuelArena queue. Prepare for your next duel!"
 
   Scenario: The next duel is announced before the round
     Given a duel arena match is running with Alice against Bob and Carol waiting
@@ -51,16 +50,18 @@ Feature: Duel arena with three players
   Scenario: A spectator joins the duel arena queue
     Given a duel arena match is running with Alice against Bob and Carol waiting
     When Dave types "!join"
-    Then Dave gets the message "You successfully joined the DuelArena queue. Prepare for your duel!"
+    Then Dave is told "You successfully joined the DuelArena queue. Prepare for your duel!"
     And everybody is told "^7Dave joined DuelArena!"
 
   Scenario: The results are printed when the match ends
     Given a duel arena match is running with Alice against Bob and Carol waiting
     When the match ends with 5 to 3
-    Then everybody is told "DuelArena results:"
-    And everybody is told "Place ^31.^7 Alice ^7(Wins:^25^7)"
-    And everybody is told "Place ^32.^7 Bob ^7(Wins:^23^7)"
-    And everybody is told "Place ^33.^7 Carol ^7(Wins:^20^7)"
+    Then everybody is told:
+      | message                            |
+      | DuelArena results:                 |
+      | Place ^31.^7 Alice ^7(Wins:^25^7)  |
+      | Place ^32.^7 Bob ^7(Wins:^23^7)    |
+      | Place ^33.^7 Carol ^7(Wins:^20^7)  |
 
   Scenario: An aborted match prints no results
     Given a duel arena match is running with Alice against Bob and Carol waiting
