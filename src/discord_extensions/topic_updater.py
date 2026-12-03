@@ -85,8 +85,8 @@ class TopicUpdater(Cog):
         self.discord_relay_channel_ids = int_set(Plugin.get_cvar("qlx_discordRelayChannelIds", set))
         self.discord_triggered_channel_ids = int_set(Plugin.get_cvar("qlx_discordTriggeredChannelIds", set))
 
-        self.discord_update_triggered_channels_topic = (
-            Plugin.get_cvar("qlx_discordUpdateTopicOnTriggeredChannels", bool) or True
+        self.discord_update_triggered_channels_topic = Plugin.get_cvar(
+            "qlx_discordUpdateTopicOnTriggeredChannels", bool
         )
         self.discord_topic_update_interval = Plugin.get_cvar("qlx_discordUpdateTopicInterval", int) or 305
         self.discord_kept_topic_suffixes = literal_eval(Plugin.get_cvar("qlx_discordKeptTopicSuffixes", str) or "{}")

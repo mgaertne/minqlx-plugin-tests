@@ -305,7 +305,7 @@ class balancetwo(Plugin):
         self.auto_switch = self.get_cvar("qlx_balancetwo_autoSwitch", bool) or False
         self.repeat_vetoed_switches = self.get_cvar("qlx_balancetwo_repeatvetoedsuggestions", bool) or False
         self.unique_player_switches = self.get_cvar("qlx_balancetwo_uniquePlayerSwitches", bool) or False
-        self.auto_rebalance = self.get_cvar("qlx_balancetwo_autoRebalance", bool) or True
+        self.auto_rebalance = self.get_cvar("qlx_balancetwo_autoRebalance", bool)
 
         self.reply_channel = self.get_cvar("qlx_balancetwo_elocheckReplyChannel") or "public"
         if self.reply_channel != "private":

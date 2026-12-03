@@ -11,7 +11,7 @@ from discord import ChannelType, Message, Status, TextChannel, User
 
 # noinspection PyPackageRequirements
 from discord.ext.commands import Bot
-from hamcrest import assert_that, empty, equal_to, none
+from hamcrest import assert_that, empty, equal_to, instance_of, none
 from minqlx_plugin_test import (
     assert_plugin_sent_to_console,
     connected_players,
@@ -24,6 +24,7 @@ from minqlx_plugin_test import (
 from mockito import KWARGS, any_, arg_that, captor, matches, mock, patch_attr, verify, when
 
 import minqlx
+import mydiscordbot as mydiscordbot_module
 from mydiscordbot import MinqlxHelpCommand, SimpleAsyncDiscord, mydiscordbot
 
 
@@ -397,10 +398,10 @@ class TestMinqlxHelpCommand:
         assert_that(ending_note, equal_to("Type !help command for more info on a command."))
 
 
-def assert_text_was_sent_to(sender, matcher):
+def assert_text_was_sent_to(sender, expected_text):
     text = captor()
     verify(sender, times=1).send(text, **KWARGS)
-    assert_that(text.value, matcher)
+    assert_that(text.value, equal_to(expected_text))
 
 
 class TestSimpleAsyncDiscord:
@@ -550,10 +551,33 @@ class TestSimpleAsyncDiscord:
 
     @pytest.mark.asyncio
     async def test_disable_version(self):
-        self.discord.discord_version_enabled = False
+        setup_cvar("qlx_discordEnableVersion", "0")
+        self.discord = SimpleAsyncDiscord("version information", self.logger)
+
         self.discord.initialize_bot(self.discord_client)
 
-        verify(self.discord_client, times=0).add_command(name="version", callback=self.discord.version)
+        verify(self.discord_client, times=0).add_command(...)
+
+    @pytest.mark.parametrize(
+        "help_enabled,help_command",
+        [("1", instance_of(MinqlxHelpCommand)), ("0", none())],
+        ids=["help enabled", "help disabled"],
+    )
+    def test_run_offers_help_command_only_when_enabled(self, help_enabled, help_command):
+        setup_cvar("qlx_discordEnableHelp", help_enabled)
+        self.discord = SimpleAsyncDiscord("version information", self.logger)
+        loop = mock(spec=asyncio.AbstractEventLoop)
+        when(asyncio).new_event_loop().thenReturn(loop)
+        when(asyncio).set_event_loop(loop).thenReturn(None)
+        when(loop).run_until_complete(...).thenAnswer(lambda coroutine: coroutine.close())
+        when(self.discord_client).start(...).thenReturn(None)
+        when(mydiscordbot_module).Bot(...).thenReturn(self.discord_client)
+
+        self.discord.run()
+
+        offered_help_command = captor()
+        verify(mydiscordbot_module).Bot(help_command=offered_help_command, **KWARGS)
+        assert_that(offered_help_command.value, help_command)
 
     @pytest.mark.asyncio
     async def test_version(self):
@@ -770,6 +794,21 @@ class TestSimpleAsyncDiscord:
             relay_channel,
             f"**Chatting player**: QL is great, {mentioned_channel.mention} !",
         )
+
+    def test_relay_chat_message_keeps_mentions_when_replacement_is_disabled(self):
+        setup_cvar("qlx_discordReplaceMentionsForRelayedMessages", "0")
+        self.discord = SimpleAsyncDiscord("version information", self.logger)
+        self.setup_discord_library()
+
+        relay_channel = self.relay_channel()
+        self.setup_discord_members()
+        self.setup_discord_channels(mocked_discord_channel(_id=456, name="mentioned-channel"))
+
+        player = fake_player(steam_id=1, name="Chatting player")
+
+        self.discord.relay_chat_message(player, "", "QL is great, #mention !")
+
+        assert_text_was_sent_to(relay_channel, "**Chatting player**: QL is great, #mention !")
 
     def test_relay_chat_message_mentioned_channel_not_found(self):
         setup_cvar("qlx_discordReplaceMentionsForRelayedMessages", "1")

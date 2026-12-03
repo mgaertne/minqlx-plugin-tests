@@ -189,7 +189,6 @@ class TestTopicUpdater:
         when(bot).is_closed().thenReturn(False)
 
         extension = TopicUpdater(bot)
-        extension.discord_update_triggered_channels_topic = False
 
         extension.update_topics_on_relay_and_triggered_channels("new topic")
 

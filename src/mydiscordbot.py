@@ -472,17 +472,15 @@ class SimpleAsyncDiscord(threading.Thread):
         )
         self.discord_triggered_channel_message_prefix = Plugin.get_cvar("qlx_discordTriggeredChatMessagePrefix") or ""
         self.discord_command_prefix = Plugin.get_cvar("qlx_discordCommandPrefix") or "!"
-        self.discord_help_enabled = Plugin.get_cvar("qlx_discordEnableHelp", bool) or True
-        self.discord_version_enabled = Plugin.get_cvar("qlx_discordEnableVersion", bool) or True
+        self.discord_help_enabled = Plugin.get_cvar("qlx_discordEnableHelp", bool)
+        self.discord_version_enabled = Plugin.get_cvar("qlx_discordEnableVersion", bool)
         self.discord_message_prefix = Plugin.get_cvar("qlx_discordMessagePrefix") or "[DISCORD]"
         self.discord_show_relay_channel_names = (
             Plugin.get_cvar("qlx_displayChannelForDiscordRelayChannels", bool) or False
         )
-        self.discord_replace_relayed_mentions = (
-            Plugin.get_cvar("qlx_discordReplaceMentionsForRelayedMessages", bool) or True
-        )
-        self.discord_replace_triggered_mentions = (
-            Plugin.get_cvar("qlx_discordReplaceMentionsForTriggeredMessages", bool) or True
+        self.discord_replace_relayed_mentions = Plugin.get_cvar("qlx_discordReplaceMentionsForRelayedMessages", bool)
+        self.discord_replace_triggered_mentions = Plugin.get_cvar(
+            "qlx_discordReplaceMentionsForTriggeredMessages", bool
         )
 
         extended_logging_enabled = Plugin.get_cvar("qlx_discordLogToSeparateLogfile", bool) or False
@@ -544,7 +542,7 @@ class SimpleAsyncDiscord(threading.Thread):
         loop: asyncio.AbstractEventLoop = asyncio.new_event_loop()
         asyncio.set_event_loop(loop)
 
-        members_intent = self.discord_replace_relayed_mentions or self.discord_replace_triggered_mentions
+        members_intent = bool(self.discord_replace_relayed_mentions or self.discord_replace_triggered_mentions)
         intents = discord.Intents(
             members=members_intent,
             guilds=True,
