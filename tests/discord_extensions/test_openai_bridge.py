@@ -110,9 +110,11 @@ async def test_on_message_completes_trigger_and_sends_response():
         _ql_cleaned_up=Mock(return_value="clean response"),
     )
 
-    with patch.object(Plugin, "_loaded_plugins", {"openai_bot": plugin}), patch.object(
-        Plugin, "clean_text", side_effect=lambda text: text
-    ), patch.object(Plugin, "msg") as send_game_message:
+    with (
+        patch.object(Plugin, "_loaded_plugins", {"openai_bot": plugin}),
+        patch.object(Plugin, "clean_text", side_effect=lambda text: text),
+        patch.object(Plugin, "msg") as send_game_message,
+    ):
         await bridge.on_message(as_message(message))
 
     plugin.contextualized_chat_history.assert_called_once_with("Player: !hello", trigger_template="")

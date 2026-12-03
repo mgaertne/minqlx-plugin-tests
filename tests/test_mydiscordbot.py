@@ -1,7 +1,6 @@
 import asyncio
 import inspect
 import logging
-from typing import Set
 from unittest.mock import AsyncMock
 
 # noinspection PyPackageRequirements
@@ -699,7 +698,7 @@ class TestSimpleAsyncDiscord:
         verify(relay_channel, times=0).send(any)
 
     def test_send_to_discord_channels_with_no_channel_ids(self):
-        string_set: Set[str] = set()
+        string_set: set[str] = set()
         self.discord.send_to_discord_channels(string_set, "awesome relayed message")
 
         verify(self.discord_client, times=0)

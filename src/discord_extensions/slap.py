@@ -1,5 +1,4 @@
 import random
-from typing import Set
 
 # noinspection PyPackageRequirements
 from discord import Member, PartialMessageable, app_commands
@@ -44,7 +43,7 @@ async def _slap(interaction, member):
 
 
 def int_set(string_set):
-    returned: Set[int] = set()
+    returned: set[int] = set()
 
     if string_set is None:
         return returned

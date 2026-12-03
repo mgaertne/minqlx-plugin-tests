@@ -4,7 +4,7 @@ from minqlx import Plugin
 
 if TYPE_CHECKING:
     from collections import Counter
-    from typing import Iterable, Sequence
+    from collections.abc import Iterable, Sequence
 
     from minqlx import AbstractChannel, DeathData, Player
 

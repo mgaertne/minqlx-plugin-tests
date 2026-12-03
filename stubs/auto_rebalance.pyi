@@ -3,7 +3,7 @@ from typing import TYPE_CHECKING
 from minqlx import Plugin
 
 if TYPE_CHECKING:
-    from typing import Iterable
+    from collections.abc import Iterable
 
     from minqlx import CancellableEventReturn, Player, RoundEndData
 

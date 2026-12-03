@@ -7,7 +7,6 @@ You are free to modify this plugin to your own one.
 """
 
 import asyncio
-from typing import Dict, List
 
 import aiohttp
 from aiohttp import ClientTimeout
@@ -497,7 +496,7 @@ class elocheck(Plugin):
             return {}
         js = result.json()
 
-        aliases: Dict[int, List[str]] = {}
+        aliases: dict[int, list[str]] = {}
         for steam_id in steam_ids:
             if str(steam_id) not in js:
                 continue
@@ -683,11 +682,14 @@ class SkillRatingProvider:
             statuses={500, 502, 504},
             exceptions={aiohttp.ClientResponseError, aiohttp.ClientPayloadError},
         )
-        async with RetryClient(
-            raise_for_status=False,
-            retry_options=retry_options,
-            timeout=ClientTimeout(total=5, connect=3, sock_connect=3, sock_read=5),
-        ) as retry_client, retry_client.get(request_url, headers=headers) as result:
+        async with (
+            RetryClient(
+                raise_for_status=False,
+                retry_options=retry_options,
+                timeout=ClientTimeout(total=5, connect=3, sock_connect=3, sock_read=5),
+            ) as retry_client,
+            retry_client.get(request_url, headers=headers) as result,
+        ):
             if result.status != 200:
                 return None
             return await result.json()
@@ -840,7 +842,7 @@ class RatingProvider:
         return player_data.privacy
 
     def rated_steam_ids(self):
-        returned: List[int] = []
+        returned: list[int] = []
         for json_rating in self.jsons:
             if "playerinfo" not in json_rating:
                 continue

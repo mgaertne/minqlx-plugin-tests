@@ -3,7 +3,8 @@ from typing import TYPE_CHECKING, ClassVar
 from minqlx import Plugin
 
 if TYPE_CHECKING:
-    from typing import Awaitable, Callable, Iterable, Iterator
+    from collections.abc import Awaitable, Iterable, Iterator
+    from typing import Callable
 
     from requests import Session
 

@@ -1,5 +1,4 @@
 import re
-from typing import Set
 
 # noinspection PyPackageRequirements
 from discord import Color, Embed, Member, app_commands
@@ -15,7 +14,7 @@ from minqlx import Plugin
 
 
 def int_set(string_set):
-    returned: Set[int] = set()
+    returned: set[int] = set()
 
     if string_set is None:
         return returned

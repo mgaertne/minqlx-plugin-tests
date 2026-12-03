@@ -6,7 +6,7 @@ import pathlib
 import unittest
 from datetime import datetime
 from types import SimpleNamespace
-from typing import Dict, List, NamedTuple
+from typing import NamedTuple
 
 
 def isolated_movement_logic():
@@ -17,7 +17,7 @@ def isolated_movement_logic():
         node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == "calculate_distance"
     )
     plugin = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == "weird_stats")
-    methods: List[ast.stmt] = [
+    methods: list[ast.stmt] = [
         node
         for node in plugin.body
         if isinstance(node, ast.FunctionDef)
@@ -76,7 +76,7 @@ class WeirdStatsFrameTests(unittest.TestCase):
         self.plugin.in_round = True
         self.plugin.previous_positions = {}
         self.plugin.travelled_distances = {}
-        self.teams: Dict[str, List[FakePlayer]] = {"red": [], "blue": [], "spectator": []}
+        self.teams: dict[str, list[FakePlayer]] = {"red": [], "blue": [], "spectator": []}
         self.plugin.teams = lambda: self.teams
 
     def test_outside_round_does_not_query_teams_or_touch_movement_state(self):

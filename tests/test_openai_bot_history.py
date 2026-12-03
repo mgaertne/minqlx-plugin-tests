@@ -6,7 +6,6 @@ import unittest
 from datetime import datetime, timezone
 from pathlib import Path
 from types import SimpleNamespace
-from typing import List
 
 
 def isolated_history_logic(tokenizer):
@@ -14,7 +13,7 @@ def isolated_history_logic(tokenizer):
     tree = ast.parse(path.read_bytes(), filename=str(path))
     constants = {"CHAT_BOT_LOG", "_CHAT_HISTORY_BATCH_SIZE", "_REPLY_PRIMING_TOKENS"}
     functions = {"_token_encoding", "_message_token_count", "num_tokens_from_messages"}
-    definitions: List[ast.stmt] = [
+    definitions: list[ast.stmt] = [
         node
         for node in tree.body
         if (
@@ -24,7 +23,7 @@ def isolated_history_logic(tokenizer):
         or (isinstance(node, ast.FunctionDef) and node.name in functions)
     ]
     plugin = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == "openai_bot")
-    methods: List[ast.stmt] = [
+    methods: list[ast.stmt] = [
         node
         for node in plugin.body
         if isinstance(node, ast.FunctionDef) and node.name in {"_recent_chat_history", "contextualized_chat_history"}

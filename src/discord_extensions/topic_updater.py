@@ -1,6 +1,5 @@
 import threading
 from ast import literal_eval
-from typing import Set
 
 # noinspection PyPackageRequirements
 from discord.ext.commands import Cog
@@ -52,7 +51,7 @@ def game_status_information(game):
 
 
 def int_set(string_set):
-    returned: Set[int] = set()
+    returned: set[int] = set()
 
     if string_set is None:
         return returned

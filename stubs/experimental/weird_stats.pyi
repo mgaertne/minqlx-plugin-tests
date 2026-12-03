@@ -3,8 +3,9 @@ from typing import TYPE_CHECKING, Generic, NamedTuple
 from minqlx import Plugin
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator, Sequence
     from datetime import datetime
-    from typing import Callable, Iterator, Literal, Sequence, TypeVar
+    from typing import Callable, Literal, TypeVar
 
     from minqlx import (
         AbstractChannel,

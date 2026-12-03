@@ -5,14 +5,10 @@ from typing import TYPE_CHECKING, ClassVar, Generic
 from minqlx import Plugin
 
 if TYPE_CHECKING:
+    from collections.abc import Awaitable, Iterable, Iterator, Mapping, Sequence
     from datetime import datetime
     from typing import (
-        Awaitable,
         Callable,
-        Iterable,
-        Iterator,
-        Mapping,
-        Sequence,
         TypeVar,
     )
 

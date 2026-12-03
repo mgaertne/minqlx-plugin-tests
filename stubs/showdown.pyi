@@ -3,7 +3,8 @@ from typing import TYPE_CHECKING
 from minqlx import Plugin
 
 if TYPE_CHECKING:
-    from typing import Callable, Generic, Iterator, Sequence, TypeVar
+    from collections.abc import Iterator, Sequence
+    from typing import Callable, Generic, TypeVar
 
     from minqlx import AbstractChannel, Player, RoundEndData
 

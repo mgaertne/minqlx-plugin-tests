@@ -15,7 +15,7 @@
 
 # You should have received a copy of the GNU General Public License
 # along with minqlx. If not, see <http://www.gnu.org/licenses/>.
-from typing import Any, ClassVar, Dict
+from typing import Any, ClassVar
 
 import minqlx
 
@@ -44,7 +44,7 @@ class Plugin:
     """
 
     # Static dictionary of plugins currently loaded for the purpose of inter-plugin communication.
-    _loaded_plugins: ClassVar[Dict[str, Any]] = {}
+    _loaded_plugins: ClassVar[dict[str, Any]] = {}
     # The database driver class the plugin should use.
     database = None
 
@@ -399,7 +399,7 @@ class Plugin:
         """Get a dictionary with the teams as keys and players as values."""
         players = player_list if player_list else cls.players()
 
-        res: Dict[str, list] = {team_value: [] for team_value in minqlx.TEAMS.values()}
+        res: dict[str, list] = {team_value: [] for team_value in minqlx.TEAMS.values()}
 
         for p in players:
             res[p.team].append(p)

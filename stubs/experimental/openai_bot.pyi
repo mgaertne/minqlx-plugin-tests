@@ -3,8 +3,8 @@ from typing import TYPE_CHECKING, ClassVar
 from minqlx import Plugin
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
     from threading import RLock
-    from typing import Iterator
 
     from openai.types.chat import ChatCompletion
     from tiktoken import Encoding

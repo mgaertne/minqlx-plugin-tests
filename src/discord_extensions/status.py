@@ -1,5 +1,4 @@
 # noinspection PyPackageRequirements
-from typing import Set
 
 import discord
 
@@ -93,7 +92,7 @@ def game_status_with_teams():
 
 
 def int_set(string_set):
-    returned: Set[int] = set()
+    returned: set[int] = set()
 
     if string_set is None:
         return returned

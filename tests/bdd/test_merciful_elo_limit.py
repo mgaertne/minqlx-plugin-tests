@@ -1,5 +1,4 @@
 import time
-from typing import Dict
 
 import pytest
 from minqlx_plugin_test import setup_cvars
@@ -25,7 +24,7 @@ def _db():
 
 @pytest.fixture(name="ratings")
 def _ratings():
-    ratings: Dict[int, Dict[str, Dict[str, int]]] = {}
+    ratings: dict[int, dict[str, dict[str, int]]] = {}
     minqlx.Plugin._loaded_plugins["balance"] = mock({"ratings": ratings})
     yield ratings
     minqlx.Plugin._loaded_plugins.pop("balance", None)

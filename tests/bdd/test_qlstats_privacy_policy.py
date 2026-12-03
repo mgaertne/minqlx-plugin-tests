@@ -1,5 +1,3 @@
-from typing import Dict
-
 import pytest
 from minqlx_plugin_test import setup_cvars
 from mockito import any_, mock, verify
@@ -14,7 +12,7 @@ scenarios("features/qlstats_privacy_policy.feature")
 
 @pytest.fixture(name="player_info")
 def _player_info():
-    player_info: Dict[int, Dict[str, str]] = {}
+    player_info: dict[int, dict[str, str]] = {}
     minqlx.Plugin._loaded_plugins["balance"] = mock({"player_info": player_info})
     yield player_info
     minqlx.Plugin._loaded_plugins.pop("balance", None)

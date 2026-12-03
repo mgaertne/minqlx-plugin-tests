@@ -1,5 +1,4 @@
 import time
-from typing import Dict, List
 
 import minqlx
 from minqlx import Plugin
@@ -17,7 +16,7 @@ class cmdlist(Plugin):
 
     @minqlx.thread
     def thread_reply(self, player):
-        available_commands: Dict[int, List[str]] = {
+        available_commands: dict[int, list[str]] = {
             0: [],
             1: [],
             2: [],

@@ -4,9 +4,10 @@ from typing import TYPE_CHECKING, Generic
 from minqlx import Plugin
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator, Sequence
     from datetime import datetime
     from threading import RLock
-    from typing import Callable, Iterator, Sequence, TypeVar
+    from typing import Callable, TypeVar
 
     from minqlx import GameStartData, Player
 

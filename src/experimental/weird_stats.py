@@ -4,7 +4,7 @@ import random
 import statistics
 from datetime import datetime, timedelta
 from operator import itemgetter
-from typing import Any, Dict, NamedTuple, Optional, Tuple, cast
+from typing import Any, NamedTuple, Optional, cast
 
 import redis
 
@@ -981,22 +981,22 @@ class weird_stats(Plugin):
         self.openai_announce_stats = True if cvar_value is None else cvar_value
 
         self.game_start_time: Optional[datetime] = None
-        self.join_times: Dict[int, datetime] = {}
-        self.play_times: Dict[int, float] = {}
+        self.join_times: dict[int, datetime] = {}
+        self.play_times: dict[int, float] = {}
 
         self.in_round = False
         self.game_ended = False
         self.match_end_announced = False
 
-        self.means_of_death: Dict[int, Dict[str, int]] = {}
+        self.means_of_death: dict[int, dict[str, int]] = {}
 
         self.round_start_datetime: Optional[datetime] = None
-        self.fastest_death: Tuple[int, float] = -1, -1.0
-        self.alive_times: Dict[int, float] = {}
-        self.previous_positions: Dict[int, Position] = {}
-        self.travelled_distances: Dict[int, float] = {}
+        self.fastest_death: tuple[int, float] = -1, -1.0
+        self.alive_times: dict[int, float] = {}
+        self.previous_positions: dict[int, Position] = {}
+        self.travelled_distances: dict[int, float] = {}
 
-        self.player_stats: Dict[int, PlayerStatsEntry] = {}
+        self.player_stats: dict[int, PlayerStatsEntry] = {}
         self.playerstats_announcements = [
             most_accurate_railbitches_announcement,
             longest_shaftlamers_announcement,
@@ -1267,7 +1267,7 @@ class weird_stats(Plugin):
         if len(team_damages) == 0:
             return []
 
-        collected_team_damages: Dict[int, float] = {}
+        collected_team_damages: dict[int, float] = {}
         for steam_id in team_damages:
             collected_team_damages[steam_id] = sum([dmg for _, dmg in team_damages[steam_id]])
 
@@ -1306,7 +1306,7 @@ class weird_stats(Plugin):
         return all(steam_id in steam_ids_in_stats for steam_id in steam_ids_in_teams)
 
     def player_speeds_announcements(self, *, top_entries=-1, match_end_announcements=False):
-        player_speeds: Dict[int, float] = self.determine_player_speeds()
+        player_speeds: dict[int, float] = self.determine_player_speeds()
         if len(player_speeds) == 0:
             return []
 
@@ -1425,7 +1425,7 @@ class weird_stats(Plugin):
         return f"  ^5Quickest death^7: {quickest_death_name} (^5{alive_time_delta.total_seconds():.02f} seconds^7)"
 
     def environmental_deaths(self, means_of_death, means_of_death_filter):
-        filtered_means_of_death: Dict[int, int] = {}
+        filtered_means_of_death: dict[int, int] = {}
         for steam_id, death_data in means_of_death.items():
             for mod in means_of_death_filter:
                 filtered_means_of_death[steam_id] = filtered_means_of_death.get(steam_id, 0) + death_data.get(mod, 0)

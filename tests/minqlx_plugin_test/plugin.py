@@ -1,5 +1,5 @@
 import functools
-from typing import Any, Dict, Optional, Union
+from typing import Any, Optional, Union
 
 from mockito import mock, spy2, verify, when, when2
 
@@ -55,7 +55,7 @@ def setup_cvar(cvar_name: str, cvar_value: str) -> None:
     when2(minqlx.get_cvar, cvar_name).thenReturn(cvar_value)
 
 
-def setup_cvars(cvars: Dict[str, str]) -> None:
+def setup_cvars(cvars: dict[str, str]) -> None:
     """Set up a minqlx.Plugin with the provided cvars and values.
 
     **Make sure to use :func:`mockito.unstub()` after calling this function to avoid side effects spilling into the

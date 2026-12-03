@@ -18,7 +18,6 @@ import os
 import re
 import threading
 from logging.handlers import RotatingFileHandler
-from typing import Set
 
 # noinspection PyPackageRequirements
 import discord
@@ -515,7 +514,7 @@ class SimpleAsyncDiscord(threading.Thread):
 
     @staticmethod
     def int_set(string_set):
-        int_set: Set[int] = set()
+        int_set: set[int] = set()
 
         if string_set is None:
             return int_set

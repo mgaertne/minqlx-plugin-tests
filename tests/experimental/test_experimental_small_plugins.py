@@ -1,5 +1,4 @@
 from types import SimpleNamespace
-from typing import List
 from unittest.mock import Mock
 
 import pytest
@@ -68,7 +67,7 @@ def test_admin_vote_started_clears_previous_voters():
 
 def test_cmdlist_formats_commands_by_permission_and_splits_long_output(monkeypatch):
     plugin = cmdlist()
-    sent: List[str] = []
+    sent: list[str] = []
     player = stand_in(Player, tell=sent.append)
     commands = [
         SimpleNamespace(is_eligible_player=lambda _player, _check: True, name="help", usage=None, permission=0),
@@ -96,7 +95,7 @@ def test_cmdlist_formats_commands_by_permission_and_splits_long_output(monkeypat
 
 def test_cmdlist_formats_scalar_usage_and_aliases_without_usage(monkeypatch):
     plugin = cmdlist()
-    sent: List[str] = []
+    sent: list[str] = []
     player = stand_in(Player, tell=sent.append)
     commands = [
         SimpleNamespace(is_eligible_player=lambda _player, _check: True, name="players", usage="[TEAM]", permission=3),

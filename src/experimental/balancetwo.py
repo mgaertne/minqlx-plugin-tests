@@ -19,7 +19,6 @@ from ast import literal_eval
 from collections import Counter
 from datetime import datetime, timedelta
 from operator import itemgetter
-from typing import Dict, List, Tuple
 
 import aiohttp.client_exceptions
 from aiohttp import ClientTimeout
@@ -326,7 +325,7 @@ class balancetwo(Plugin):
 
         self.jointimes = {}
         self.last_new_player_id = None
-        self.previous_teams: Tuple[List[int], List[int]] = ([], [])
+        self.previous_teams: tuple[list[int], list[int]] = ([], [])
 
         self.previous_map = None
         self.previous_gametype = None
@@ -343,7 +342,7 @@ class balancetwo(Plugin):
         self.in_countdown = False
 
         self.twovstwo_steam_ids = []
-        self.twovstwo_combinations: List[Tuple[int, int]] = []
+        self.twovstwo_combinations: list[tuple[int, int]] = []
         self.twovstwo_iter = RandomIterator(self.twovstwo_combinations)
 
         self.privacy_checks_enabled = True
@@ -675,7 +674,7 @@ class balancetwo(Plugin):
             return {}
         js = result.json()
 
-        aliases: Dict[int, List[str]] = {}
+        aliases: dict[int, list[str]] = {}
         for steam_id in steam_ids:
             if str(steam_id) not in js:
                 continue
@@ -1143,8 +1142,8 @@ class balancetwo(Plugin):
                 parked_lowest_steam_id = rated_steam_ids[0]
             rated_steam_ids.remove(rated_steam_ids[0])
 
-        red_steam_ids: List[int] = []
-        blue_steam_ids: List[int] = []
+        red_steam_ids: list[int] = []
+        blue_steam_ids: list[int] = []
 
         while len(rated_steam_ids) > 0:
             player1 = rated_steam_ids.pop()
@@ -2488,7 +2487,7 @@ class balancetwo(Plugin):
 
     def announce_evening_up_teams(self):
         player_movements = self.find_player_movements_to_even_teams()
-        result: Dict[str, List[str]] = {}
+        result: dict[str, list[str]] = {}
         for player, moved_to in player_movements:
             result.setdefault(moved_to, []).append(player.name)
 
@@ -2755,11 +2754,14 @@ class SkillRatingProvider:
             statuses={500, 502, 504},
             exceptions={aiohttp.ClientResponseError, aiohttp.ClientPayloadError},
         )
-        async with RetryClient(
-            raise_for_status=False,
-            retry_options=retry_options,
-            timeout=ClientTimeout(total=5, connect=3, sock_connect=3, sock_read=5),
-        ) as retry_client, retry_client.get(request_url, headers=headers) as result:
+        async with (
+            RetryClient(
+                raise_for_status=False,
+                retry_options=retry_options,
+                timeout=ClientTimeout(total=5, connect=3, sock_connect=3, sock_read=5),
+            ) as retry_client,
+            retry_client.get(request_url, headers=headers) as result,
+        ):
             if result.status != 200:
                 return None
             return await result.json()
@@ -2911,7 +2913,7 @@ class RatingProvider:
         return player_data.privacy
 
     def rated_steam_ids(self):
-        returned: List[int] = []
+        returned: list[int] = []
         for json_rating in self.jsons:
             if "playerinfo" not in json_rating:
                 continue

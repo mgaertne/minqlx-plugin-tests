@@ -1,5 +1,5 @@
 # noinspection PyPackageRequirements
-from typing import Any, Set, cast
+from typing import Any, cast
 
 from discord.ext.commands import Cog
 
@@ -7,7 +7,7 @@ from minqlx import Plugin
 
 
 def int_set(string_set):
-    returned: Set[int] = set()
+    returned: set[int] = set()
 
     if string_set is None:
         return returned

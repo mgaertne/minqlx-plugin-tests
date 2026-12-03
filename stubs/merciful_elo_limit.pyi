@@ -4,8 +4,8 @@ from typing import TYPE_CHECKING
 from minqlx import Plugin
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable
     from threading import Event
-    from typing import Iterable
 
     from requests import Session
 
